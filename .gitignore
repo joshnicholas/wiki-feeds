@@ -1,1 +1,7 @@
 .DS_Store
+__pycache__/
+*.pyc
+.snapshot_cache.sqlite
+*.backup-*.parquet
+CHANGELOG.md
+/plan
