@@ -40,7 +40,7 @@ column can be honestly called `rejected_on` instead.
 December 30, 2026
 
 Rebuilt all three topic snapshots (artist, art_history, melbourne) with
-Josh's much larger seed lists, `TOP_K` raised from 5000 to 10000, and
+much larger seed lists, `TOP_K` raised from 5000 to 10000, and
 `min_article_bytes` lowered from the 3000 default to 2000 (proportional
 to the picker's word-count gate having dropped to 500). Also flipped
 `wikipedia_artist`'s `exclude_seeds_from_sampling` to `False` in
@@ -114,9 +114,9 @@ rather than relying on a hosted runner. Consolidated the three separate
 (`scripts/generate_feeds.py`, a `TOPICS` list plus one shared pick/publish
 function) - folded the artist feed onto the same shared library the other
 two already used, rather than keeping its own independent copy. Moved
-scripts into `build/` (run on Josh's own machine only) and `scripts/` (run
-on the Pi) subfolders, with the superseded live-API approach preserved in
-`archive/` rather than deleted.
+scripts into `build/` (run locally, by hand - never the Pi) and
+`scripts/` (run on the Pi) subfolders, with the superseded live-API
+approach preserved in `archive/` rather than deleted.
 
 Replaced the live-API multi-signal discovery + induced-subgraph PageRank
 approach for all three feeds (artist, art history, Melbourne) with
@@ -134,7 +134,7 @@ trusting it against real data. Dropped pseudo-relevance-feedback
 bootstrapping entirely - no longer needed once discovery runs over the
 real, complete graph rather than whatever a live-API crawl happened to
 find. Kept the TF-IDF text-relevance filter as a sanity check on the
-ratio-ranked candidates, per Josh's explicit call. Artist feed gained a
+ratio-ranked candidates. Artist feed gained a
 genuine multi-dimensional seed list for the first time (it previously had
 none - discovery was pure Wikidata-occupation-query, not seed-based at
 all); lost its WikiArt-gallery-link enrichment in the consolidation
@@ -147,19 +147,18 @@ daily picker samples, added underneath - the explicit point of the file is
 now understanding the process, not just how to invoke it.
 
 Revised the news-companion plan (`plan/20261230-news_companion_plan.md`)
-twice after further discussion: first replacing hand-curated topic
-clusters with local NER + embedding-similarity models once Josh said he
-can't maintain hand-defined clusters, then replacing *that* with a fully
-deterministic approach (regex-based entity detection + TF-IDF word-overlap
-similarity, no model running anywhere, local or remote) once the hardware
-was confirmed as the same 512MB Pi Zero 2 W and Josh chose zero model risk
-over the semantic-matching quality a model would have added. The real,
-accepted limitation - word-overlap only, won't catch same-subject stories
-that don't share vocabulary - is stated plainly in the plan rather than
-glossed over.
+twice: first replacing hand-curated topic clusters (not maintainable by
+hand at the needed scale) with local NER + embedding-similarity models,
+then replacing *that* with a fully deterministic approach (regex-based
+entity detection + TF-IDF word-overlap similarity, no model running
+anywhere, local or remote) once the hardware was confirmed as the same
+512MB Pi Zero 2 W, trading away the semantic-matching quality a model
+would have added for zero model risk. The real, accepted limitation -
+word-overlap only, won't catch same-subject stories that don't share
+vocabulary - is stated plainly in the plan rather than glossed over.
 
-Changed changelog entries to date-only timestamps (no time-of-day) per
-Josh's request - multiple same-day entries stay separate, not merged.
+Changed changelog entries to date-only timestamps (no time-of-day) -
+multiple same-day entries stay separate, not merged.
 
 ---
 
@@ -170,8 +169,8 @@ Wrote and wired in the art-history daily-picker script
 (`.github/workflows/art_history_feed.yml`, same 4am/3pm Brisbane schedule as
 the artist feed) - the previously-missing "fast, scheduled" half of this
 topic. Samples weighted by `sqrt(score)`, explicitly excluding hand-picked
-seeds from the sampling pool (Josh already knows about those; the point is
-surfacing what the discovery process found on its own).
+seeds from the sampling pool (those are already known landmarks; the
+point is surfacing what the discovery process found on its own).
 
 Also, since the last entry: finished wiring Personalized PageRank into
 `wiki_snapshot_lib.py` (60% TF-IDF / 40% PageRank blend, scoped only to

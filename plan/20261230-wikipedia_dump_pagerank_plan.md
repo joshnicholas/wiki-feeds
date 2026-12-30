@@ -9,7 +9,7 @@ dependency (local SQL dumps), not a parameter tweak.
 ## The goal
 
 Given a topic's seed exemplars, surface genuinely interesting, landmark
-Wikipedia articles Josh hasn't already heard of - not just the most
+Wikipedia articles that aren't already widely known - not just the most
 *globally famous* pages reachable from those seeds. For Melbourne
 specifically: reading the feed should turn up sports figures, architecture,
 suburbs, plants, and mythology, not just "Melbourne," "Victoria (state),"
@@ -91,11 +91,11 @@ Sources consulted: [Haveliwala's Topic-Sensitive PageRank](https://www.ccs.neu.e
 
 ## Style / format
 
-One Python script (local, run by Josh on his own machine only - never the
-Pi, same as the existing builders), parameterized by seeds/negatives/
-threshold the same way `build_snapshot()` is today. Internally it has two
-phases, but they're exposed as one entry point with caching, per Josh's
-"just one script" framing:
+One Python script (local, run by hand only - never the Pi, same as the
+existing builders), parameterized by seeds/negatives/threshold the same
+way `build_snapshot()` is today. Internally it has two phases, but
+they're exposed as one entry point with caching, kept as a single
+script rather than split across separate files:
 
 1. **Graph build (expensive, cached, rarely re-run):** if a cached parsed
    graph isn't already on disk, download and parse the SQL dumps into it.
@@ -147,7 +147,7 @@ together to resolve `pl_from -> target title`.
 
 ## Proposed approach
 
-1. Josh downloads the four dump files by hand into a local, gitignored
+1. Download the four dump files by hand into a local, gitignored
    directory (e.g. `build/dumps/`).
 2. First run of the (one) script: parses `page.sql.gz` into a page-id →
    title map (flagging redirects), parses `redirect.sql.gz` to resolve
@@ -188,7 +188,7 @@ Not applicable - no UI surface, same as the rest of this project.
    month by Wikimedia, fine for link-structure purposes, just not live).
 2. **Keep the current live-API multi-signal approach, tune further.**
    Pros: already built, already working, no new dependency. Cons: this is
-   exactly what Josh is asking to move away from - still bounded by what
+   exactly the failure mode motivating this plan - still bounded by what
    category/search/seed-link discovery happens to find, and still subject
    to Wikipedia's live rate limits for every tuning iteration.
 3. **Raw personalized PageRank only, no global-PageRank ratio.** Pros:
@@ -215,8 +215,8 @@ Not applicable - no UI surface, same as the rest of this project.
   history, colonisation, cars, sport, coffee, architecture, migrant
   stories, music, animals, plants, and more - is the model to keep
   following, not a one-off for that topic).
-- The graph-build phase (downloading, parsing, caching) runs on Josh's own
-  machine only, never the Pi - consistent with every other builder in this
+- The graph-build phase (downloading, parsing, caching) runs locally, by
+  hand, never on the Pi - consistent with every other builder in this
   project.
 - Dump files and the parsed cache are large enough that they're gitignored
   outright, never committed - re-downloading/re-parsing after a fresh
@@ -236,9 +236,9 @@ Not applicable - no UI surface, same as the rest of this project.
    given how much drift-chasing the live-API version needed.
 3. Is bootstrapping (pseudo-relevance feedback) still needed once discovery
    runs over the real, complete graph rather than live-API-discovered
-   candidates? My guess is no, but this should be checked against real
+   candidates? Likely not, but this should be checked against real
    output rather than assumed away.
 4. Should this fully replace `build/wiki_snapshot_lib.py` for every topic,
-   or run as a second code path Josh can choose per topic while the
-   live-API version keeps running for topics already tuned against it
-   (art history, Melbourne)?
+   or run as a second code path selectable per topic while the live-API
+   version keeps running for topics already tuned against it (art
+   history, Melbourne)?

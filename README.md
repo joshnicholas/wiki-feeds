@@ -42,20 +42,7 @@ paste it in and fix the home-directory path if your username isn't `pi`.
 tail -f ~/wiki-feeds/wiki-feeds.log
 ```
 
-**Setup on a fresh clone** (skip most of this if you're reusing the same Pi `pings`
-already runs on - the OS, timezone, and Python are already sorted):
-
-1. Set the Pi's timezone to Brisbane, so the crontab can use plain local hours:
-   `sudo timedatectl set-timezone Australia/Brisbane`
-2. Clone the repo: `git clone https://github.com/joshnicholas/wiki-feeds.git ~/wiki-feeds`
-3. Create a venv and install the daily-picker dependencies (not the build-only ones -
-   those never run on the Pi): `cd ~/wiki-feeds && python3 -m venv venv && venv/bin/pip
-   install -r requirements.txt`
-4. Set up git push access from the Pi (an SSH deploy key with write access to this repo
-   is the recommended approach - avoids a long-lived token sitting in a credentials
-   file on the device).
-5. Install the crontab (see above), then run `python3 run.py` by hand once to confirm it
-   actually works before trusting cron with it.
+**Setup on a fresh clone:** see `pi-setup.md` (gitignored, not tracked in this repo).
 
 ### On your own machine (building/refreshing a topic's candidate database)
 
@@ -287,8 +274,8 @@ record the pick as seen.
 - The Pi never runs anything in `build/` - no dump files, no graph cache, none of the
   build-only dependencies (`scikit-learn`, `scipy`, `mwsql`). It only ever reads the
   committed candidate parquet files under `input/`.
-- Refreshing a topic's candidates is a manual, occasional action on Josh's own machine -
-  nothing rebuilds them on a schedule.
+- Refreshing a topic's candidates is a manual, occasional action on the machine that runs
+  the build scripts - nothing rebuilds them on a schedule.
 - `build/build_wikipedia_graph.py` needs re-running (deleting `build/graph_cache/` or
   passing `force=True`) to pick up a newer Wikipedia dump; it won't do that on its own.
 - No automated tests exist. The PageRank math was checked against small synthetic
