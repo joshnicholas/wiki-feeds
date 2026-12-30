@@ -31,6 +31,7 @@ if nothing_staged:
     print('  nothing changed, skipping commit')
 else:
     subprocess.run(['git', 'commit', '-m', 'chore: update daily feeds'], check=True)
+    subprocess.run(['git', 'pull', '--rebase'], check=True)
     subprocess.run(['git', 'push'], check=True)
 
 if generate_result.returncode != 0:
