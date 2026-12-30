@@ -208,6 +208,26 @@ SEEDS = [
     "Rackstraw Downes",
     "Richard Estes",
     "Jeremy Mann",
+
+    # Third pass - the top 50 non-seed discoveries from the meta-list-filtered build,
+    # promoted into seeds (4 clear John Glover/Fred Williams namesake-collision titles
+    # excluded from promotion, matching the reasoning in
+    # plan/2026-12-30-namesake-disambiguation-filter-plan.md).
+    'Eishi', 'John Atkinson Grimshaw', 'Stool (seat)', 'Eugene von Guerard', 'Hasui Kawase',
+    'Sharaku', 'Utagawa Toyokuni', 'Glaze (painting technique)', 'Wet-on-wet',
+    'Westgarthtown, Victoria', 'Utamaro', 'Kunisada', 'Great Daruma',
+    'A View of Mount Fuji Across Lake Suwa', 'One Hundred Ghost Stories',
+    'A Tour of the Waterfalls of the Provinces', 'A Sudden Gust of Wind (after Hokusai)',
+    'Evolution (Mondrian)', 'Composition with Large Red Plane, Yellow, Black, Grey and Blue',
+    'Composition with Yellow Lines', 'Gray Tree', 'Morning Light (Gruner)',
+    'By the Sea (painting)', 'Alla Prima (restaurant)', 'One Hundred Views of Mount Fuji',
+    'New York City (painting)', 'Jasper Schade van Westrum', 'David E. Taylor',
+    'Corroboree at Newcastle', 'Composition 10 in Black and White', 'Evening; Red Tree',
+    'Victory Boogie Woogie', 'Tom Burckhardt', 'Composition with Grid No. 1', 'Tobias Meyer',
+    'Spring Frost', 'Yanagawa Shigenobu', 'Eiichi Kotozuka', 'Utagawa Sadafusa',
+    'Torii Kiyotsune', 'Sugimura Jihei', 'Kitaoka Fumio', 'Kawamata Tsuneyuki',
+    'Kawamata Tsunemasa', 'Fujimori Shizuo', 'Maki Haku', 'Harukawa Eizan', 'Kiichi Okamoto',
+    'Torii Kiyomoto', 'Frederick Williams',
 ]
 
 NEGATIVES = [

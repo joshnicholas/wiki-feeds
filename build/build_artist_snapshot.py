@@ -551,6 +551,22 @@ SEEDS = [
 
 
 
+    # Third pass - the top 50 non-seed discoveries from the meta-list-filtered build,
+    # promoted into seeds (6 clear namesake-collision titles - e.g. 'Lynching of John
+    # Glover', 'George Jackson Lambert' - excluded from promotion rather than reinforcing
+    # the exact common-name collision pattern this project's own namesake filter exists for).
+    'Mary Fairchild MacMonnies Low', 'Arthur Bowen Davies', 'Hokkei', "Katsukawa Shun'ei",
+    'Hiroshige III', 'J. Edward Simmons', 'Eishi', 'Thomas Gibson Lea', 'Katsukawa Shunkō I',
+    'Charles E. Burchfield', 'Hiroshige II', 'Edmund C. Tarbell', 'Utagawa Toyokuni', 'Sharaku',
+    'Eugene von Guerard', 'Al Tucker', 'Paul-Gustave van Hecke', 'Edward H. H. Simmons',
+    'Edward E. Simmons', 'Die Welt ist schön', 'Charles Le Roux', 'Poncé-sur-le-Loir',
+    'John Victor Nash', 'J. Alden Weir', 'Eiichi Kotozuka', 'Utagawa Sadafusa',
+    'Torii Kiyotsune', 'Sugimura Jihei', 'Kawamata Tsuneyuki', 'Kawamata Tsunemasa',
+    'Fujimori Shizuo', 'Maki Haku', 'Harukawa Eizan', 'Kiichi Okamoto', 'Torii Kiyomoto',
+    'Yanagawa Shigenobu', 'Torii Kiyohiro', 'Gatōken Shunshi', 'Furuyama Moromasa',
+    'Kikukawa Eizan', 'Robert Aerens', 'Torii Kiyonobu II', 'Hiroyuki Tajima', 'Kanbun Master',
+    'Utamaro', 'Kaigetsudō Anchi', 'Torii Kiyomasu II', 'Mochizuki school',
+    'Tadashi Nakayama (artist)', 'Elizabeth Keith',
 ]
 
 NEGATIVES = ['Painting', 'Visual arts', 'Lists of painters', 'List of watercolorists', 'Art']

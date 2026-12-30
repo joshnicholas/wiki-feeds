@@ -1,4 +1,4 @@
-"""Runs scripts/generate_feeds.py (all three topics, in one process - see
+"""Runs scripts/generate_feeds.py (all four topics, in one process - see
 that file for the per-topic resilience), then commits and pushes whatever
 changed. This is what the Raspberry Pi's cron job calls - see README.md
 for the Pi setup and crontab.example for the schedule."""
@@ -11,6 +11,7 @@ SEEN_FILES = [
     'input/20261229-wikipedia_artists_seen.csv',
     'input/art_history_seen.csv',
     'input/melbourne_seen.csv',
+    'input/sri_lanka_seen.csv',
     # too-short rejection logs - don't necessarily exist after every run (not
     # every run rejects a candidate), so these are filtered to existing paths
     # below before `git add` - an add on a path that doesn't exist is a hard
@@ -18,6 +19,7 @@ SEEN_FILES = [
     'input/20261229-wikipedia_artists_too_short.csv',
     'input/art_history_too_short.csv',
     'input/melbourne_too_short.csv',
+    'input/sri_lanka_too_short.csv',
 ]
 
 print('=== generating feeds ===')

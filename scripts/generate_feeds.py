@@ -1,13 +1,14 @@
-"""Daily picker for all three topic feeds, run in one process (this is
+"""Daily picker for all four topic feeds, run in one process (this is
 what run.py's cron job actually calls). Each topic is just a config entry
 plus an 'exclude seeds from sampling' flag:
 
 None of the three topics exclude their hand-picked seeds from sampling -
 each one has seeds that are specific individual artists/figures (e.g. Kim
-Jung Gi in art_history) Josh wants eligible to come up as the actual pick,
-not just used to shape discovery. The flag still exists per-topic in case
-a future topic wants the opposite (a topic whose seeds are all things Josh
-already knows, where the point is surfacing only what discovery found).
+Jung Gi in art_history) that are themselves worth surfacing as the actual
+pick, not just used to shape discovery. The flag still exists per-topic in
+case a future topic wants the opposite (a topic whose seeds are all
+already-familiar anchor points, where the point is surfacing only what
+discovery found).
 
 A failure on one topic doesn't block the others - every topic gets a turn
 regardless - but the script exits non-zero overall if anything failed, so
@@ -23,7 +24,9 @@ from pathlib import Path
 
 from wiki_feed_lib import fetch_article, load_seen, record_seen, word_count, write_feed
 
-MIN_WORD_COUNT = 500  # lowered from 800 per Josh's request
+MIN_WORD_COUNT = 500  # lowered from 800 - admits more of the larger, rebuilt candidate pools as
+                       # "substantial" rather than resampling them away, paired with
+                       # min_article_bytes's matching drop to 2000 in each build script
 MAX_WORD_COUNT = 2000
 MAX_PICK_ATTEMPTS = 10
 
@@ -67,6 +70,20 @@ TOPICS = [
                          'people, culture, nature, sport, and everything in between - weighted toward '
                          'more central, landmark topics'),
         'kagi_suffix': 'Melbourne',
+        'exclude_seeds_from_sampling': False,
+    },
+    {
+        'slug': 'sri_lanka',
+        'candidates_path': Path('input/sri_lanka_candidates.parquet'),
+        'seen_path': Path('input/sri_lanka_seen.csv'),
+        'too_short_path': Path('input/sri_lanka_too_short.csv'),
+        'output_path': Path('output/sri-lanka.xml'),
+        'title': 'Random Sri Lankan History',
+        'link': 'https://en.wikipedia.org',
+        'description': ('A random Wikipedia article about Sri Lankan history, weighted toward '
+                         'the pre-colonial period - kingdoms, religion, archaeology, and culture - '
+                         'weighted toward more central, landmark topics'),
+        'kagi_suffix': 'Sri Lankan history',
         'exclude_seeds_from_sampling': False,
     },
 ]

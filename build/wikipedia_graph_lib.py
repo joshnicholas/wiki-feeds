@@ -364,6 +364,21 @@ def _is_namesake_disambiguation(candidate_title: str, seed_titles: list[str]) ->
     return False
 
 
+def _is_meta_list_article(candidate_title: str) -> bool:
+    """True if candidate_title is a Wikipedia list/index article ('List of
+    Archaeological Protected Monuments in Matale District', 'List of
+    paintings by J. M. W. Turner') rather than a substantive article about
+    one thing. These score high on the ratio - a list page about a topic's
+    subject matter links to and from exactly the same neighbourhood the real
+    seeds do - without being the kind of single-subject, story-shaped
+    article this whole mechanism exists to surface. Confirmed present across
+    every topic once checked directly against the real saved candidates, not
+    just one: 267 in sri_lanka, 156 in art_history, 122 in melbourne, 85 in
+    wikipedia_artist (all non-seed - no seed in any topic is itself a list
+    article)."""
+    return candidate_title.startswith('List of ') or candidate_title.startswith('Lists of ')
+
+
 # --- Phase 2: per-topic ranking + the retained text-relevance filter -------
 
 def request_with_backoff(params: dict) -> dict:
@@ -525,6 +540,22 @@ def build_topic_snapshot(
     members = members[namesake_mask].reset_index(drop=True)
     print(f'{before_namesake_filter} -> {len(members)} after dropping namesake-disambiguation titles '
           f"(e.g. 'George Lambert (cricketer)' for seed 'George Lambert')")
+
+    before_list_filter = len(members)
+    list_mask = members.apply(
+        lambda row: row['is_seed'] or not _is_meta_list_article(row['title']), axis=1)
+    members = members[list_mask].reset_index(drop=True)
+    print(f'{before_list_filter} -> {len(members)} after dropping meta list/index articles '
+          f"(e.g. 'List of caves in Sri Lanka')")
+
+    # The lowest-scoring discoveries are consistently where generic-vocabulary false positives
+    # cluster (e.g. 'Portuguese in Iceland' for a 'Portuguese Ceylon' seed, 'Wendish Crown' for
+    # a 'List of ... monarchs' seed) - never a seed itself, since a seed's own text always scores
+    # highly against itself. Dropped unconditionally rather than per-topic whack-a-mole.
+    before_bottom_filter = len(members)
+    bottom_20_titles = members.loc[~members['is_seed'], 'title'].tail(20)
+    members = members[~members['title'].isin(bottom_20_titles)].reset_index(drop=True)
+    print(f'{before_bottom_filter} -> {len(members)} after dropping the bottom 20 lowest-scoring discoveries')
 
     print('\ntop 20 by ratio score:')
     print(members.head(20).to_string(index=False))

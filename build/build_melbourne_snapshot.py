@@ -720,7 +720,30 @@ SEEDS = [
     "Melbourne to Warrnambool Classic",
     "Rip Curl Pro",
 
-
+    # Third pass - top 50 non-seed discoveries from the meta-list-filtered build, promoted
+    # into seeds. 13 titles excluded from promotion rather than reinforcing known noise
+    # patterns: a disambiguation page ('Olympic Park (disambiguation)'), namesake collisions
+    # outside Melbourne ('Chris Flannery (rugby league)', two other-state Esplanade Hotels,
+    # Sydney's 'Prince Henry Hospital'), and regional-Victorian hospitals genuinely outside
+    # this topic's stated scope (Melbourne the city/metro area - see
+    # plan/PLAN.md's Melbourne section) rather than metro Melbourne (Ballarat, Bendigo,
+    # Geelong, Goulburn Valley/Shepparton, Warburton).
+    'Brunswick brickworks', 'Skyhook', 'Birthday Party', 'Peninsula University Hospital',
+    'An Aboriginal Moomba: Out of the Dark', 'Mr Cruel', 'Esplanade Hotel, Melbourne',
+    "Four'n Twenty", 'March 2010 Victoria storms', 'Sugarloaf Dam', 'Frederick Bailey Deeming',
+    'Bulletin', 'Cabrini Medical Center', 'Upper Yarra Reservoir', 'Epworth HealthCare',
+    'Collins settlement site', 'Christopher Dale Flannery', 'Aboriginal Heritage Act 2006',
+    "Royal Women's Hospital", 'Mordialloc-Cheltenham Community Hospital', 'Footscray RUFC',
+    'Angliss Hospital', 'Mark "Chopper" Read', 'Lonsdale Street', 'Flinders',
+    'Jessie McPherson Private Hospital', 'Werribee Mercy Hospital', 'Maroondah Hospital',
+    'St John of God Berwick Hospital', 'Sunbury Asylum', 'Thomas Embling Hospital',
+    'St John of God Frankston Rehabilitation Hospital', 'The Northern Hospital, Epping',
+    'Royal Park Hospital', 'Caulfield Hospital', 'Melbourne Prize',
+    'Preston & Northcote Community Hospital', 'Kew Cottages',
+    'Royal Dental Hospital of Melbourne', 'Al Tucker', "St Vincent's Private Hospital Melbourne",
+    'Djadjawurrung', 'Lakeside Mental Hospital', "Borsari's Corner",
+    "Monash Children's Hospital", 'Horseshoe Bend Farm', 'Epworth Freemasons',
+    'House at Lake Connewarre', 'Napier Street Housing', 'Melbourne Terrace Apartments',
 ]
 
 NEGATIVES = [

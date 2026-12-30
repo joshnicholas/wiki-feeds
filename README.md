@@ -9,7 +9,7 @@ actually work.
 
 ## Running things
 
-### On the Raspberry Pi (the three scheduled feeds)
+### On the Raspberry Pi (the four scheduled feeds)
 
 This is the same Pi Zero 2 W that already runs the `pings` repo's cron job.
 
@@ -163,43 +163,154 @@ rather than versioning it).
 Plain power iteration, not a library call (`networkx.pagerank` isn't built for graphs
 with millions of nodes and hundreds of millions of edges at reasonable speed; this uses
 `scipy.sparse` matrix-vector multiplication directly, which is what's actually fast at
-this scale):
+this scale). The whole function, unabridged:
 
-1. `out_degree` - how many outbound links each page has. `dangling` marks pages with
-   zero outbound links (nothing to pass rank through).
-2. `transition` - the adjacency matrix with every row divided by that row's out-degree,
-   so each row now sums to 1 (except dangling rows, which stay all-zero) - this is the
-   "if you're on this page, you have an equal chance of clicking any of its links" matrix.
-3. The actual iteration, repeated until it stops changing much (or `max_iter` is hit):
-   `r_next = alpha * (transition.T @ r) + alpha * dangling_mass * v + (1 - alpha) * v`
-   - `transition.T @ r` is "how much rank flows into each page from pages that link to
-     it" - the core PageRank step.
-   - `dangling_mass * v` redistributes the rank sitting on dangling pages (which would
-     otherwise just vanish) according to the restart vector `v`, rather than losing it.
-   - `(1 - alpha) * v` is the random-restart term - the classic "with probability
-     1-alpha, a random surfer teleports instead of following a link."
-   - `v` is what makes this personalized or global: pass `v = uniform over every page`
-     for plain global PageRank, or `v = concentrated on a topic's seed pages` for
-     personalized PageRank biased toward that topic.
-4. Verified against small synthetic graphs before this was trusted against the real
-   11GB of data (a symmetric 3-page cycle converges to exactly uniform ranks; a page
-   with no outlinks doesn't silently lose its rank mass; a page linked from a seed
-   outranks an isolated page under personalization) - see the git history for those
-   tests if you want to rerun them.
+```python
+def compute_pagerank(adjacency, personalization, alpha=0.85, max_iter=100, tol=1e-8):
+    n = adjacency.shape[0]
+    out_degree = np.asarray(adjacency.sum(axis=1)).flatten()
+    dangling = out_degree == 0
+    inv_out_degree = np.divide(1.0, out_degree, out=np.zeros(n), where=out_degree > 0)
+    transition = sp.diags(inv_out_degree) @ adjacency  # row-stochastic
+
+    v = personalization if personalization is not None else np.full(n, 1.0 / n)
+    r = v.copy()
+    for _ in range(max_iter):
+        dangling_mass = r[dangling].sum()
+        r_next = alpha * (transition.T @ r) + alpha * dangling_mass * v + (1 - alpha) * v
+        r_next /= r_next.sum()  # correct for floating-point drift each iteration
+        if np.abs(r_next - r).sum() < tol:
+            r = r_next
+            break
+        r = r_next
+    return r
+```
+
+Walking through it piece by piece:
+
+**Setup, before any iteration happens:**
+
+```python
+out_degree = np.asarray(adjacency.sum(axis=1)).flatten()
+dangling = out_degree == 0
+inv_out_degree = np.divide(1.0, out_degree, out=np.zeros(n), where=out_degree > 0)
+transition = sp.diags(inv_out_degree) @ adjacency
+```
+
+`out_degree` is how many outbound links each page has - summing a sparse adjacency
+matrix's rows. `dangling` marks pages with zero outbound links (a stub, or a page that
+only ever gets linked *to*) - these have nothing to pass rank through, which matters
+later. `inv_out_degree` is `1/out_degree`, computed with `where=out_degree > 0` so a
+dangling page gets `0` instead of a divide-by-zero. `sp.diags(inv_out_degree) @
+adjacency` multiplies every row of the adjacency matrix by that row's own `1/out_degree`
+- the result is **row-stochastic** (every row sums to exactly 1, except dangling rows,
+which stay all-zero). This is the "if you're standing on this page, you have an equal
+chance of clicking any one of its outbound links" matrix - literally a transition matrix
+for a random walk.
+
+**The restart vector, `v` - this one argument is the entire difference between global
+and personalized PageRank:**
+
+```python
+v = personalization if personalization is not None else np.full(n, 1.0 / n)
+```
+
+Pass `personalization=None` and `v` becomes uniform over all 19.4M pages - "teleport
+anywhere, equally" - that's plain global PageRank, computed once for the whole graph in
+`build_graph_cache`. Pass a vector concentrated on a topic's seed pages (which is exactly
+what `build_topic_snapshot` does - see below) and `v` becomes "teleport back to one of
+this topic's seeds" - every other line of this function is identical either way; `v` is
+the only thing that makes the walk *personalized*.
+
+**The iteration itself, run once per loop until the ranks stop moving:**
+
+```python
+dangling_mass = r[dangling].sum()
+r_next = alpha * (transition.T @ r) + alpha * dangling_mass * v + (1 - alpha) * v
+r_next /= r_next.sum()
+```
+
+- `transition.T @ r` - the core PageRank step. `r` is the current rank estimate for
+  every page; multiplying by the transpose of the transition matrix computes, for every
+  page, "how much rank flows in from every page that links to it." This is the sparse
+  matrix-vector multiply that makes the whole thing fast - `scipy.sparse` only does work
+  for the actual non-zero edges, not all 19.4M² possible page pairs.
+- `dangling_mass * v` - without this, rank that lands on a dangling page (nothing to pass
+  it onward) would simply vanish every iteration, and the total rank mass would leak away
+  instead of staying conserved. `dangling_mass` is exactly how much rank mass is
+  currently sitting on dangling pages; this line puts it back into circulation,
+  distributed according to the restart vector `v` - the same place a random surfer who
+  hit a dead end would teleport to.
+- `(1 - alpha) * v` - the classic PageRank random-restart term: with probability
+  `1 - alpha` (here, 15%) at every step, the random surfer ignores links entirely and
+  teleports straight to `v` instead of clicking through. This is what keeps the walk from
+  ever getting permanently trapped in one corner of the graph, and - combined with
+  `dangling_mass * v` - is the second place `v` (global vs. personalized) shapes the
+  result.
+- `r_next /= r_next.sum()` - renormalizes back to summing to 1 each iteration, correcting
+  the small floating-point drift that would otherwise accumulate over up to 100 iterations
+  on a vector with 19.4M entries.
+
+The loop exits early once `np.abs(r_next - r).sum() < tol` - the rank estimate has
+converged and further iterations wouldn't meaningfully change it - or after `max_iter`
+(100) iterations regardless, as a hard ceiling.
+
+Verified against small synthetic graphs before this was trusted against the real 11GB of
+data (a symmetric 3-page cycle converges to exactly uniform ranks; a page with no
+outlinks doesn't silently lose its rank mass; a page linked from a seed outranks an
+isolated page under personalization) - see the git history for those tests if you want to
+rerun them.
 
 ## The actual ranking signal - `compute_ratio_scores`
 
 ```python
-return personalized / (global_ + epsilon)
+def compute_ratio_scores(personalized, global_, epsilon=1e-12):
+    return personalized / (global_ + epsilon)
 ```
 
-One line, but it's the answer to "how do you find important-but-not-obvious articles"
-(see the plan doc's Research section for the citations). A page that's both personally
-important to this topic's seeds *and* globally famous (a country, a world war) scores
-modestly, since both numbers are large. A page that's disproportionately connected to
-this topic's seed neighbourhood *without* being independently Wikipedia-famous scores
-highly - that's the actual "interesting, not obvious" signal, not a heuristic bolted on
-afterward.
+One line of real logic, but it's the answer to "how do you find important-but-not-obvious
+articles" (see the plan doc's Research section for the citations). `personalized` and
+`global_` are both full-graph PageRank vectors from the exact same `compute_pagerank`
+function above - the only difference between them is which `v` was passed in.
+`personalized` is run with `v` concentrated on this topic's seeds; `global_` is the one
+PageRank run once, with a uniform `v`, and cached in `build/graph_cache/` for every topic
+to reuse. `epsilon` just guards the divide for the (rare, near-zero-global-rank) case
+where a page is essentially invisible globally.
+
+A page that's both personally important to this topic's seeds *and* globally famous (a
+country, a world war) scores modestly on this ratio, since both numbers are large and
+roughly cancel out. A page that's disproportionately connected to this topic's seed
+neighbourhood *without* being independently Wikipedia-famous scores highly - that's the
+actual "interesting, not obvious" signal, not a heuristic bolted on afterward.
+
+**A concrete example, from the real cached graph and the real `art_history` seed list**
+(`build/build_art_history_snapshot.py`'s 243 seeds):
+
+| Page | Personalized PageRank (art-history seeds) | Global PageRank | Ratio |
+|---|---|---|---|
+| `Glaze (painting technique)` | 7.240e-04 | 2.871e-07 | **2521.3** |
+| `World War II` | 3.410e-04 | 3.105e-04 | 1.1 |
+
+`World War II` is globally one of the most-linked-to pages on all of Wikipedia (global
+rank 26 out of 19,399,458) - it's also linked from a handful of art-history seeds (artists
+whose work responded to it), so its *personalized* rank is nontrivial too (3.410e-04 -
+actually higher than Glaze's). But both numbers are huge and close together, so the ratio
+stays modest at 1.1 - this page would never stand out as an art-history *discovery*,
+because nothing about its prominence is specific to art history.
+
+`Glaze (painting technique)` is the opposite shape: a real, specific painting technique
+that's one or two hops from a large fraction of the painter/technique seeds (anyone
+discussing oil painting technique links to it), so its personalized rank (7.240e-04) is
+actually higher than World War II's - but almost nobody outside painting has any reason to
+link to it, so its global rank is tiny: 2.871e-07, rank 500,301 out of 19,399,458 (merely
+"somewhat obscure," not exotic). Dividing personalized by global is what turns that into a
+2521x ratio - the score that actually surfaces it as a high-ranking discovery (`score ≈
+2521` in the real `art_history_candidates.parquet`, not itself a seed) - exactly the
+"important within this topic, not independently famous" article this whole mechanism
+exists to find. For reference, the same two numbers for `Linear perspective` (a seed) -
+global rank far lower still, personalized rank close to Glaze's - give a ratio of ~90,067:
+the more genuinely topic-specific and globally obscure a page is, the more extreme this
+number gets.
 
 ## The text-relevance filter - kept on purpose
 
@@ -253,7 +364,7 @@ record the pick as seen.
 
 - `run.py` - the Pi cron entry point: runs `scripts/generate_feeds.py`, then commits and
   pushes whatever changed.
-- `scripts/generate_feeds.py` - all three topics' daily picks, one process.
+- `scripts/generate_feeds.py` - all four topics' daily picks, one process.
 - `scripts/wiki_feed_lib.py` - shared helpers for the picker (fetch article, HTML,
   RSS-writing, seen-log).
 - `build/build_wikipedia_graph.py` - one-time/occasional: parses the dumps, builds and
@@ -261,7 +372,8 @@ record the pick as seen.
 - `build/wikipedia_graph_lib.py` - shared helpers for the builders (graph parsing,
   PageRank, ratio scoring, the text-relevance filter).
 - `build/build_artist_snapshot.py`, `build/build_art_history_snapshot.py`,
-  `build/build_melbourne_snapshot.py` - per-topic seed/negative lists and parameters.
+  `build/build_melbourne_snapshot.py`, `build/build_sri_lanka_snapshot.py` - per-topic
+  seed/negative lists and parameters.
 - `build/dumps/` - the raw downloaded SQL dumps (gitignored).
 - `build/graph_cache/` - the parsed graph + global PageRank (gitignored, derived from
   the dumps).
@@ -281,4 +393,4 @@ record the pick as seen.
 - No automated tests exist. The PageRank math was checked against small synthetic
   graphs by hand during development, not as a committed test suite.
 - No per-topic GitHub Actions workflow exists anymore - everything scheduled runs from
-  the Pi's own crontab, one shared entry point for all three feeds.
+  the Pi's own crontab, one shared entry point for all four feeds.
