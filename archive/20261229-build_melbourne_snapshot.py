@@ -92,25 +92,30 @@ NEGATIVES = [
     'Brisbane Lions', 'Adelaide',
 ]
 
-# Narrower, dimension-scoped subcategories - not the broad 'Melbourne' or
-# 'People from Melbourne' categories, which are dominated by individual
-# biographies (see PLAN.md Lessons section).
+# 'People from Melbourne' added directly (previously excluded, along with
+# the broad 'Melbourne' category, for being dominated by individual
+# biographies - but individual biographies are exactly real content, not
+# meta-works, so now explicitly leaned on rather than avoided).
 CATEGORY_SEEDS = [
     'History of Melbourne', 'Buildings and structures in Melbourne', 'Culture of Melbourne',
     'Geography of Melbourne', 'Suburbs of Melbourne', 'Kulin',
     'History of Australian rules football', 'Victorian Football League clubs', 'Sport in Melbourne',
-    'Visitor attractions in Melbourne',
+    'Visitor attractions in Melbourne', 'People from Melbourne',
 ]
 
 # Art history's exclusions (stub/admin/navigational/meta-work categories)
 # plus patterns aimed specifically at the player-bio flood this topic's
 # sport dimension risks (see PLAN.md) - the goal is club/ground/competition
-# history getting through while individual player stubs don't.
+# history getting through while individual player stubs don't. 'people from'
+# removed deliberately - the line Josh drew is "primary articles about
+# people from Melbourne" (real content) vs "books about people from
+# Melbourne" (a meta-work) - 'books about'/'journals'/'television series'/
+# 'encyclopedias' below are what actually catch the latter.
 CATEGORY_EXCLUDE_PATTERNS = (
     'stub', 'by decade', 'by century', 'by year', 'by date', 'by country',
     'images of', 'lists of', 'journals', 'books about', 'television series', 'encyclopedias',
     'defunct', 'video games',
-    'people from', 'footballers', 'cricketers', 'players', 'coaches', 'umpires',
+    'footballers', 'cricketers', 'players', 'coaches', 'umpires',
     # confirmed from the first run: the AFL category tree is national, not Melbourne-local -
     # these block the crawl from descending into other states' club/competition structure
     'queensland', 'new south wales', 'tasmania', 'south australia', 'western australia',
@@ -159,4 +164,6 @@ build_snapshot(
     max_candidates=8000,
     bootstrap_rounds=0,  # off for this build - see PLAN.md: bootstrapping reinforces whatever's
                          # already strong, the wrong direction for a topic chosen for breadth
+    tfidf_weight=0.4,
+    pagerank_weight=0.6,  # leans toward well-linked pages, same as art history
 )

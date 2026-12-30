@@ -8,7 +8,7 @@ folder (`input/`, `inter/`, `output/`, `explore.ipynb`, `reqs.txt`) is just toda
 scaffolding, not a constraint on what this becomes — adapt, replace, or delete any of it
 once a real project takes shape here, without asking.
 
-## The two things that matter more than anything else in this file
+## The four things that matter more than anything else in this file
 
 1. **Readability.** Josh has to be able to read whatever gets written here, top to bottom,
    and understand exactly what it does and why, without guessing. A version he fully
@@ -20,21 +20,34 @@ once a real project takes shape here, without asking.
    usually wrong. If it wasn't asked for in that message, leave it out, even if it's
    something you'd normally add automatically, even if you think it looks better, even if
    "every other project does it this way."
+3. **Iterative work, not one-shot pipelines.** We are not trying to build a finished
+   end-to-end pipeline from day one. Try small pieces, test them against real inputs,
+   surface where things break or don't work, and adjust from what actually happens.
+4. **Technical literacy without jargon.** Assume the reader has some technical skills,
+   not expert mastery. Do not paper over real complexity — the point is to understand and
+   learn how everything actually works — but do not devolve into opaque jargon or
+   indirection that loses the thread.
 
-No guessing. Everything else in this file is either a consequence of these two rules or a
+No guessing. Everything else in this file is either a consequence of these four rules or a
 concrete example of them. If a situation comes up that isn't covered below, fall back to
-these two directly.
+these four directly.
 
-## Starting a new project: plan before building
+## Starting a new project or feature: research and plan before building
 
-The first time real work starts on a fresh project in this folder, the first thing to
-produce — before scaffolding files, installing dependencies, or writing any real
-implementation code — is a plan, written as its own Markdown file (`PLAN.md`), not just
-described in chat. This is a hard gate, not a suggestion: don't start building until it
-exists. Skip it only for a genuinely trivial one-off edit or snippet — not for anything
-that's actually "a project."
+Before proposing a plan, do **genuine research** on the problem, libraries, APIs, prior
+art, and constraints — don't propose an approach from memory or guesswork.
 
-`PLAN.md` covers:
+The first time real work starts on a fresh project in this folder — and for each new
+feature or significant piece of work after that — the first thing to produce (before
+scaffolding files, installing dependencies, or writing any real implementation code) is a
+new planning document, not just described in chat. Name it with a `%Y-%m-%d-` prefix
+(e.g. `2026-12-24-plan.md` or `2026-12-24-feature-name-plan.md`) in Australia/Brisbane
+time, and **always create a new file for each new feature or phase rather than editing an
+existing planning doc.** This is a hard gate, not a suggestion: don't start building until
+it exists. Skip it only for a genuinely trivial one-off edit or snippet — not for
+anything that's actually "a project" or a real feature.
+
+Each `%Y-%m-%d-` planning doc covers:
 
 - **The goal**, in Josh's own terms — what's actually being built and why.
 - **Style / format** — what kind of thing this is (e.g. CLI tool, notebook, static page,
@@ -42,7 +55,15 @@ that's actually "a project."
 - **Inputs, outputs, and display** — exact sources it reads, artifacts or side effects it
   produces, and how anything is shown or interacted with (terminal, chart, table, page,
   none).
+- **`## Research`** — what was actually checked before proposing the plan, with relevant
+  links to authoritative sources (official docs, specs, source repos, primary references)
+  and further reading so Josh can understand and verify the proposal.
+- Has someone already solved this problem? What can we learn from them? Can we reuse their work in whole or part (with credit)?
 - **The proposed approach** — the architecture/stack being recommended, and why.
+- **`## Schematic`** — a section inside the same plan doc (not a separate file). The
+  exact inventory: every file to be created, what functions/components/exports live
+  inside each one, and what references what — as a table or data-flow diagram, not
+  prose. Gets the same review gate as the rest of the plan.
 - **Styling & CSS choices** — concrete visual decisions already picked (layout structure,
   colours, font/size, spacing, and explicit confirmation of the visual hard bans — no
   radius, shadows, gradients, Tailwind, or unrequested defaults) so Josh can veto or swap
@@ -59,9 +80,9 @@ that's actually "a project."
 - **Open questions** — anything only Josh can actually decide (a scope call, a preference
   between two valid options) before building can really start.
 
-**Writing `PLAN.md` does not mean building starts.** The whole point of the plan is that
-Josh reads and reviews it *before* anything gets built — stop once it's written, say it's
-ready for review, and wait for him to actually approve it (or ask for changes) before
+**Writing the planning doc does not mean building starts.** The whole point of the plan is
+that Josh reads and reviews it *before* anything gets built — stop once it's written, say
+it's ready for review, and wait for him to actually approve it (or ask for changes) before
 writing any scaffolding or implementation code. Treat an unreviewed plan exactly like an
 uncommitted change: it exists, but nothing downstream happens on its own.
 
@@ -242,20 +263,31 @@ Skip these files for one-off snippets or quick edits. Once a real project exists
 maintain both:
 
 - **`README.md`:** (1) exact run/SSH/pull/restart/env/service steps first; (2) real
-  architecture; (3) `## Assumptions` — flat, present-tense ground truth (real names,
-  shapes, constraints, and what is *not* built, e.g. no retries), updated in the same
-  change as the code, with no history.
+  architecture and **real depth on how the scripts and code actually work** — walk through
+  each script/module's inputs, outputs, key steps/functions, data transformations,
+  contracts, and known failure modes/edge cases rather than a shallow folder summary;
+  (3) `## Schematic` — the current file/function inventory and data flow, mirroring
+  whatever the plan doc's own `## Schematic` section settled on; like the rest of the
+  README this is present-tense ground truth, not history, so update it in the same
+  change as the code whenever the shape of the system actually changes;
+  (4) `## Assumptions` — flat, present-tense ground truth (real names, shapes,
+  constraints, and what is *not* built, e.g. no retries), updated in the same change as
+  the code, with no history.
 - **`CHANGELOG.md`:** prepend new entries at the top (newest first), separated by `---`;
-  never rewrite history. Start each entry with a human-readable timestamp in
-  Australia/Brisbane time (e.g. `December 24, 2026, 3:45pm`), followed by a plain summary
-  of what changed and why.
+  never rewrite history. Start each entry with a human-readable date stamp in
+  Australia/Brisbane time (e.g. `December 24, 2026`) — no timestamps — followed by a plain
+  summary of what changed and why. It is fine to have multiple separate entries with the
+  same date; do not merge them. Any entry that changes the shape of the system (new
+  file, new component, a reference between files changing) names which plan doc's
+  `## Schematic` section that change came from or supersedes, so the schematic's own
+  history can be traced through the changelog.
 
 **On any big change, say what was deliberately left out.** This is a different thing from
-`PLAN.md`'s own `## Assumptions` section (ground truth to be corrected *before* building
-starts): the same "what isn't built" habit `README.md`'s `## Assumptions` section asks for
-also applies to a response's own summary of a big change, *after* it's built — one line
-naming the edge cases intentionally left unhandled, so Josh knows the exact blast radius of
-what just got built without having to read the diff looking for gaps.
+the planning doc's own `## Assumptions` section (ground truth to be corrected *before*
+building starts): the same "what isn't built" habit `README.md`'s `## Assumptions` section
+asks for also applies to a response's own summary of a big change, *after* it's built —
+one line naming the edge cases intentionally left unhandled, so Josh knows the exact blast
+radius of what just got built without having to read the diff looking for gaps.
 
 ## How to structure responses
 
@@ -264,7 +296,8 @@ what just got built without having to read the diff looking for gaps.
 - Targeted diffs/changes on existing code; don't rewrite unrelated structure.
 
 **On any big change** (a new feature, a new file, a structural change, anything touching
-more than a couple of lines) — end the response with a brief 4-bullet check: (1) unrequested
-additions? (2) banned CSS/visual defaults? (3) readable top-to-bottom without clever
-indirection? (4) mobile layout + clean HTML (if web)? Skip this on small edits, quick
+more than a couple of lines) — end the response with a brief 5-bullet check: (1) what changed?
+(2) unrequested
+additions? (3) banned CSS/visual defaults? (4) readable top-to-bottom without clever
+indirection? (5) mobile layout + clean HTML (if web)? Skip this on small edits, quick
 answers, or anything trivial — it's a gate for real changes, not a tag on every reply.

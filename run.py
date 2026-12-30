@@ -1,29 +1,37 @@
-"""Runs every topic's daily-picker script in sequence, so one scheduled
-GitHub Action can publish all the feeds in a single job. Each script is
-unchanged and still works exactly the same way run directly - this just
-sequences them via subprocess, rather than merging their logic together.
-A failure in one topic doesn't block the others - every script gets a turn
-regardless - but the run still exits non-zero overall if anything failed,
-so the GitHub Action shows it needs attention."""
+"""Runs scripts/generate_feeds.py (all three topics, in one process - see
+that file for the per-topic resilience), then commits and pushes whatever
+changed. This is what the Raspberry Pi's cron job calls - see README.md
+for the Pi setup and crontab.example for the schedule."""
 
 import subprocess
 import sys
+from pathlib import Path
 
-SCRIPTS = [
-    '20261229-generate_wikipedia_feed.py',
-    '20261229-generate_art_history_feed.py',
-    '20261229-generate_melbourne_feed.py',
+SEEN_FILES = [
+    'input/20261229-wikipedia_artists_seen.csv',
+    'input/art_history_seen.csv',
+    'input/melbourne_seen.csv',
+    # too-short rejection logs - don't necessarily exist after every run (not
+    # every run rejects a candidate), so these are filtered to existing paths
+    # below before `git add` - an add on a path that doesn't exist is a hard
+    # error, unlike the _seen.csv files above which always exist by this point.
+    'input/20261229-wikipedia_artists_too_short.csv',
+    'input/art_history_too_short.csv',
+    'input/melbourne_too_short.csv',
 ]
 
-failures = []
-for script in SCRIPTS:
-    print(f'=== running {script} ===')
-    try:
-        subprocess.run([sys.executable, script], check=True)
-    except subprocess.CalledProcessError as e:
-        print(f'  FAILED: {script} exited with code {e.returncode}')
-        failures.append(script)
+print('=== generating feeds ===')
+generate_result = subprocess.run([sys.executable, 'scripts/generate_feeds.py'])
 
-if failures:
-    print(f'\n{len(failures)} of {len(SCRIPTS)} feed(s) failed: {", ".join(failures)}')
-    sys.exit(1)
+print('=== committing and pushing ===')
+existing_seen_files = [f for f in SEEN_FILES if Path(f).exists()]
+subprocess.run(['git', 'add', 'output/', *existing_seen_files], check=True)
+nothing_staged = subprocess.run(['git', 'diff', '--cached', '--quiet']).returncode == 0
+if nothing_staged:
+    print('  nothing changed, skipping commit')
+else:
+    subprocess.run(['git', 'commit', '-m', 'chore: update daily feeds'], check=True)
+    subprocess.run(['git', 'push'], check=True)
+
+if generate_result.returncode != 0:
+    sys.exit(generate_result.returncode)

@@ -43,28 +43,21 @@ def fetch_article(title: str) -> dict:
 
 
 def extract_to_html(extract: str) -> str:
-    """Plain-text article extract -> simple paragraph/heading HTML. A section
-    heading line (== Heading ==) can share a block with the paragraph that
-    follows it, so headings are split out line by line rather than per-block."""
+    """Plain-text article extract -> simple paragraph/heading HTML. Wikipedia
+    separates paragraphs with a single newline, not a blank line - so each
+    non-empty line is its own paragraph, rather than joining lines together
+    (that was the bug causing giant walls of text: joining every paragraph
+    in a section into one <p>)."""
     html_parts = []
-    for block in extract.split('\n\n'):
-        block = block.strip()
-        if not block:
+    for line in extract.split('\n'):
+        line = line.strip()
+        if not line:
             continue
-        lines = block.split('\n')
-        body_lines = []
-        for line in lines:
-            line = line.strip()
-            if line.startswith('==') and line.endswith('=='):
-                if body_lines:
-                    html_parts.append(f'<p>{" ".join(body_lines)}</p>')
-                    body_lines = []
-                heading = line.strip('= ').strip()
-                html_parts.append(f'<p><strong>{heading}</strong></p>')
-            elif line:
-                body_lines.append(line)
-        if body_lines:
-            html_parts.append(f'<p>{" ".join(body_lines)}</p>')
+        if line.startswith('==') and line.endswith('=='):
+            heading = line.strip('= ').strip()
+            html_parts.append(f'<p><strong>{heading}</strong></p>')
+        else:
+            html_parts.append(f'<p>{line}</p>')
     return '\n'.join(html_parts)
 
 
@@ -85,10 +78,10 @@ def load_seen(seen_path: Path) -> set:
     return set(pd.read_csv(seen_path)['title'])
 
 
-def record_seen(seen_path: Path, title: str):
+def record_seen(seen_path: Path, title: str, date_column: str = 'shown_on'):
     new_row = pd.DataFrame([{
         'title': title,
-        'shown_on': datetime.now(timezone.utc).date().isoformat(),
+        date_column: datetime.now(timezone.utc).date().isoformat(),
     }])
     if seen_path.exists():
         new_row = pd.concat([pd.read_csv(seen_path), new_row], ignore_index=True)

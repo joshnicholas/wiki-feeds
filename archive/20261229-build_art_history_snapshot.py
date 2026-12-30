@@ -159,4 +159,6 @@ build_snapshot(
     max_categories_visited=400,
     max_candidates=10000,  # raw discovery likely exceeds the old 5000 cap with more categories crawled
     bootstrap_min_score=0.6,  # raised from the library default (0.5) after the illustrator-biography drift
+    tfidf_weight=0.4,
+    pagerank_weight=0.6,  # raised from the original 60/40 split - lean toward well-linked pages
 )

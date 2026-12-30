@@ -1,7 +1,9 @@
 .DS_Store
 __pycache__/
 *.pyc
-.snapshot_cache.sqlite
+.graph_filter_cache.sqlite
 *.backup-*.parquet
-CHANGELOG.md
-/plan
+crontab.example
+wiki-feeds.log
+build/dumps/
+build/graph_cache/

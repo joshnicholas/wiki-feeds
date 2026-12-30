@@ -23,9 +23,6 @@ import requests
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
-TFIDF_WEIGHT = 0.6
-PAGERANK_WEIGHT = 0.4
-
 MEDIAWIKI_API = 'https://en.wikipedia.org/w/api.php'
 WDQS_API = 'https://query.wikidata.org/sparql'
 USER_AGENT = 'wiki-feeds-snapshot-builder/1.0 (https://github.com/joshnicholas/wiki-feeds; local, manual run)'
@@ -299,6 +296,8 @@ def build_snapshot(
     bootstrap_rounds: int = 1,
     bootstrap_top_n: int = 15,
     bootstrap_min_score: float = 0.5,
+    tfidf_weight: float = 0.6,
+    pagerank_weight: float = 0.4,
     cache_db_path: Path = Path('.snapshot_cache.sqlite'),
 ) -> pd.DataFrame:
     print(f'=== building snapshot for "{slug}" ===')
@@ -369,7 +368,7 @@ def build_snapshot(
     pagerank_by_title = compute_pagerank_scores(members['title'].tolist(), seeds)
     members['tfidf_score'] = members['score']
     members['pagerank_score'] = members['title'].map(pagerank_by_title).fillna(0.0)
-    members['score'] = TFIDF_WEIGHT * members['tfidf_score'] + PAGERANK_WEIGHT * members['pagerank_score']
+    members['score'] = tfidf_weight * members['tfidf_score'] + pagerank_weight * members['pagerank_score']
     members = members.sort_values('score', ascending=False).reset_index(drop=True)
 
     is_hand_picked_seed = members['sources'].str.contains(r'(?:^|,)seed(?:,|$)')
