@@ -3,9 +3,8 @@
 ## The goal
 
 A reusable framework for generating RSS feeds that each surface one random,
-substantial Wikipedia article per run, scoped to a topic/category, so Josh can
-"unearth interesting things to read" on that topic regularly. Launching with
-three feeds:
+substantial Wikipedia article per run, scoped to a topic/category - interesting
+things to read on that topic, regularly. Launching with three feeds:
 
 1. Australian history
 2. Sri Lankan history
@@ -34,9 +33,9 @@ of the existing `20261229-generate_wikipedia_feed.py`.
 Two separate kinds of script, run in two different places:
 
 - **Snapshot builder** (one per topic) — discovers and ranks candidate
-  articles for that topic (see Proposed Approach). Run **locally, by Josh,
-  by hand**, not in CI — per his note that preprocessing can happen on his
-  own machine. Re-run occasionally to refresh or re-tune a topic.
+  articles for that topic (see Proposed Approach). Run **locally, by hand**,
+  not in CI — preprocessing happens on the machine that owns the build.
+  Re-run occasionally to refresh or re-tune a topic.
 - **Daily picker** (one per topic) — samples one unseen candidate from that
   topic's snapshot, fetches the full article, enforces the 800-word minimum,
   writes the RSS file, records it as seen. Runs in GitHub Actions, and stays
@@ -152,8 +151,8 @@ feed today.
    couple of well-tested library calls.
 5. **Membership threshold + review.** Candidates above a per-topic score
    threshold become that topic's committed snapshot; the threshold starts as
-   a guess and gets tuned once Josh eyeballs the actual top/bottom of the
-   ranked list for each topic.
+   a guess and gets tuned against the actual top/bottom of the ranked list
+   for each topic.
 
 Locally, this runs against a small SQLite database (Python's stdlib
 `sqlite3` — no new dependency) so repeated tuning runs don't re-fetch
@@ -194,13 +193,13 @@ surface. No CSS, no bans to confirm against.
    catches landmark articles a pure category/class rule would miss (the
    whole reason this plan changed), produces a tunable continuous score
    instead of a brittle yes/no, and keeps request volume explicitly bounded
-   (see Request Budget). Cons: needs Josh to hand-pick seed/negative
-   exemplars per topic up front; more moving parts to tune (seeds,
-   negatives, per-signal weights, threshold) than a single rule.
+   (see Request Budget). Cons: needs hand-picked seed/negative exemplars
+   per topic up front; more moving parts to tune (seeds, negatives,
+   per-signal weights, threshold) than a single rule.
 2. **Pure category-tree crawl only (the previous version of this plan).**
    Pros: simplest, no scoring/tuning machinery. Cons: confirmed by the
-   earlier live research *and* by Josh's teal/linear-perspective
-   examples — category tags alone systematically miss exactly the notable,
+   earlier live research *and* by real examples (teal, linear perspective)
+   — category tags alone systematically miss exactly the notable,
    non-tagged events this feed is supposed to surface. Folded into the
    hybrid approach as one signal rather than discarded outright.
 3. **Pure Wikidata SPARQL by class/country claim only.** Pros: structured,
@@ -217,23 +216,22 @@ surface. No CSS, no bans to confirm against.
    disappointing in practice.
 5. **PetScan for manual candidate export.** Pros: handles category depth/
    intersection logic well as a ready-made tool. Cons: not automatable from
-   our own Python script without scraping its output; Josh would operate it
-   by hand every refresh rather than running one script.
+   our own Python script without scraping its output; would need to be
+   operated by hand every refresh rather than running one script.
 
 ## Assumptions
 
-- Josh runs each topic's snapshot builder by hand, locally, rather than it
-  running in CI — confirmed by his note that preprocessing can happen on his
-  own computer.
+- Each topic's snapshot builder is run by hand, locally, rather than running
+  in CI — preprocessing happens on the machine that owns the build.
 - Request volume for a snapshot build is bounded to roughly 20-40 calls per
   topic in the typical case, with explicit hard caps (candidate pool size,
   category-crawl depth and visited-category count) preventing a worst case
   from reaching the hundreds, let alone thousands — see Request Budget.
   This is the binding constraint on the whole design, not an afterthought.
 - Seed and negative exemplar articles are a per-topic editorial judgment
-  call — I can draft a starting list per topic (the Australia/Sri Lanka
-  lists above are a reasonable starting point), but Josh signs off on the
-  final picks, especially for visual art where there's no obvious "umbrella"
+  call — a starting list per topic can be drafted (the Australia/Sri Lanka
+  lists above are a reasonable starting point), but the final picks need
+  sign-off, especially for visual art where there's no obvious "umbrella"
   article to anchor on.
 - TF-IDF scoring runs on intro-length text (title + categories + a short
   batched intro fetch), not full article text — kept deliberately light for
@@ -242,8 +240,8 @@ surface. No CSS, no bans to confirm against.
   chosen — same division of labour as before.
 - The per-topic score threshold, and the small corroboration bonus for
   being found by multiple discovery signals, are tuning starting points,
-  not values I'm asserting as correct — expect at least one real tuning
-  pass per topic once Josh sees actual ranked output.
+  not asserted-correct values — expect at least one real tuning pass per
+  topic once actual ranked output exists to tune against.
 - SQLite is used only inside the local builder, for caching and provenance
   during tuning — it is not part of what's committed to the repo. The
   committed "database" stays the per-topic parquet snapshot, matching the
@@ -306,8 +304,8 @@ principled importance signal — Personalized/Topic-Sensitive PageRank
 discovered candidates, seeded from the hand-picked exemplars — and blend it
 with the existing TF-IDF relevance score.
 
-This came out of Josh asking whether any existing tooling already solves
-"thematically linked pages with importance ranking" — the honest answer is
+The question behind this: does any existing tooling already solve
+"thematically linked pages with importance ranking"? The honest answer is
 there's no single off-the-shelf package that does both halves at once, but
 Personalized PageRank via `networkx` is the well-established, standard
 answer to the importance half specifically, and we're already most of the
@@ -361,7 +359,7 @@ make the cut and how they're weighted for daily sampling.
    pagerank_weight * pagerank_score`, now a per-topic parameter of
    `build_snapshot` rather than a fixed constant. Started at 60/40
    TF-IDF/PageRank; both art history and Melbourne have since moved to
-   40/60 (leaning toward well-linked pages, per Josh), but the default in
+   40/60, leaning toward well-linked pages, but the default in
    `wiki_snapshot_lib.py` stays 60/40 for any future topic that doesn't
    override it. This blended score is what the daily picker's sampling
    weight uses, and what gets saved to the parquet - but membership itself
@@ -399,7 +397,7 @@ Not applicable — same as the rest of this project, no UI surface.
 4. **Status quo — TF-IDF + threshold tuning only, no second importance
    signal.** Pros: already built and working, zero extra request cost or
    dependency. Cons: no real distinction between "important" and "wordy and
-   on-topic," which is the actual gap Josh is pointing at.
+   on-topic," which is the actual gap this signal is meant to close.
 
 ### Assumptions
 
@@ -436,9 +434,8 @@ real editorial decisions, not boilerplate.
 
 A fourth topic feed: one random, substantial Wikipedia article about
 Melbourne, conceptualised as widely as possible rather than narrowly as
-"history of the city of Melbourne." Josh named many dimensions he wants
-covered, deliberately spanning things that don't share vocabulary with each
-other:
+"history of the city of Melbourne." Many dimensions are in scope,
+deliberately spanning things that don't share vocabulary with each other:
 
 Indigenous history, Indigenous nations, Indigenous stories, colonisation,
 weather, climate, outlook, cars, trucks, bikes, famous people, infamous people, colours, famous events, notable events, bricks, coffee, water quality, street names, notable buildings, protests, controversies, historic shops, migrant stories, design, music, art, food, unions, companies, inventions, tastes, sounds, sights, sites, prisons, hospitals, galleries, exhibitions, conspiracy theories, mistakes, sliding doors moments, animals, plants, rivers, trees, books, geography, fashion, diversity, culture, media, awards, festivals, **sport** (added after the first draft - professional and amateur, club histories, the history of Australian football,
@@ -524,7 +521,7 @@ Same as every other topic in this framework:
 
 #### Scope: what counts as "Melbourne"
 
-Several of Josh's dimensions don't fit neatly inside the modern city of
+Several of the dimensions above don't fit neatly inside the modern city of
 Melbourne's boundaries. The Kulin Nation (Wurundjeri, Boonwurrung, and the
 other member nations) is a regional, not city-scale, identity; the 1835
 Batman's Treaty and early Port Phillip District colonisation predate the
@@ -656,7 +653,7 @@ Not applicable - RSS/XML output only, no HTML UI, no visual design surface.
 ### Alternative methodologies
 
 1. **One broad Melbourne feed, hybrid discovery + similarity ranking as
-   above (recommended).** Matches what Josh asked for (a new feed, singular)
+   above (recommended).** Matches the actual ask (a new feed, singular)
    and reuses the existing, already-working framework unchanged. Cons: the
    balance problem above is real and needs active management (seed curation,
    possibly the dimension diagnostic), not just "run the builder."
@@ -670,7 +667,7 @@ Not applicable - RSS/XML output only, no HTML UI, no visual design surface.
    unlike "art history," actually has a reasonably rich place-category tree
    to crawl. Cons: the Lessons section above is exactly why this was rejected
    for art history - categories here are even more likely to be swamped by
-   one content type (sport), and several of Josh's explicit dimensions
+   one content type (sport), and several of the explicit dimensions above
    (Indigenous nations, colours, water quality) don't obviously live under
    any Melbourne-prefixed category at all.
 
@@ -678,7 +675,7 @@ Not applicable - RSS/XML output only, no HTML UI, no visual design surface.
 
 - Scope is "Melbourne the wider region/city, plus the regional Indigenous and
   colonial context needed to tell those dimensions honestly" - **confirmed**
-  by Josh ("wider area").
+  as "wider area."
 - "Outlook," "colours," and the rest of the more abstract dimensions (tastes,
   sounds, sights, sites, diversity, culture, mistakes, sliding doors moments)
   are **confirmed deliberately vague** - no dedicated seed needed for these,
@@ -690,7 +687,7 @@ Not applicable - RSS/XML output only, no HTML UI, no visual design surface.
 - `bootstrap_rounds=0` for this build, to avoid reinforcing whichever
   dimension is naturally richest.
 - Threshold set deliberately inclusive (0.08, vs. art history's final 0.10)
-  per Josh's "don't throw anything out" - breadth over purity for this topic.
+  per "don't throw anything out" - breadth over purity for this topic.
 - First real build completed 2026-12-29: 474 requests total (seed/category
   expansion + a 250-category crawl + 21 search queries + batched intro-text
   fetch for ~4500 candidates), comfortably inside the "low hundreds" worst
@@ -709,15 +706,15 @@ Not applicable - RSS/XML output only, no HTML UI, no visual design surface.
   reintroduce this - **the ~39 already-saved rows from the first run have
   not yet been removed from `input/melbourne_candidates.parquet`**, since
   doing that needed a file-overwrite action outside what this session could
-  do on its own; still sitting there pending Josh's say-so (see end of
-  this plan's accompanying summary for the exact list).
+  do on its own; still sitting there pending review (see end of this plan's
+  accompanying summary for the exact list).
 - Unlike art history, the daily picker does **not** exclude hand-picked
   seeds from sampling - several dimensions only have 1-3 anchor seeds with
   no bootstrap round to grow discoveries around them, so excluding them
   would starve those dimensions in the actual delivered feed.
 - Same sequencing as art history: build locally, review the ranked output
-  and dimension balance with Josh, tune, and only then decide whether to
-  wire up a GitHub Actions workflow - not committed/pushed until Josh says so.
+  and dimension balance, tune, and only then decide whether to wire up a
+  GitHub Actions workflow - not committed/pushed until that review happens.
 
 ### Open questions
 

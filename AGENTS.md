@@ -257,6 +257,21 @@ Other defaults (off unless requested): no card wrappers/nested cards, centered a
 badges/pills, monospace eyebrows, decorative emojis, arrow-icons, marketing copy, or
 unrequested motion. Default font/size if needed: Open Sans at `1rem`.
 
+## Plan docs, README, and CHANGELOG describe the system, not the conversation
+
+No commentary or recounting of things Josh has said or done in any of these three.
+Describe what the system *is* and does, present tense, on its own merits - not a
+transcript of the chat that produced it. Banned: "per Josh's request", "Josh explicitly
+said", "Josh's call was to leave it", "confirmed in chat", "already talked through and
+approved", "as discussed", "Josh chose X over Y", or any other line whose subject is the
+conversation rather than the system. If a decision needs a reason, give the real
+underlying one (the bug it fixes, the tradeoff it makes, the constraint it works around)
+- never "because Josh asked" or a recap of who said what when. Write "the word-count gate
+is 500" or "the picker ignores stub articles under 2000 bytes", not "lowered to 500 per
+Josh's request" or "Josh wanted stubs excluded so we added this." This applies to
+`CHANGELOG.md`'s own "what changed and why" too: the why is the technical/product reason,
+not a reference to approval having happened.
+
 ## Documentation (real projects only)
 
 Skip these files for one-off snippets or quick edits. Once a real project exists here,

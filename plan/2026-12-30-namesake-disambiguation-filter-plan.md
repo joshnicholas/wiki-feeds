@@ -9,8 +9,8 @@ big - this is a short filter function, not a new mechanism.
 Across all three rebuilt topics, a recurring false-positive pattern showed up: a seed with a
 common name (e.g. "George Lambert", "John Glover", "Fred Williams") pulls in Wikipedia's other,
 unrelated namesakes - a cricketer, a footballer, a catcher, a Viscount, a VC recipient - none of
-which are actually about art or Melbourne. In the artist feed alone, Josh counted 10 different
-"George Lambert"s in the saved candidates. These need to stop appearing as discoveries.
+which are actually about art or Melbourne. The artist feed's saved candidates alone contain 10
+different "George Lambert"s. These need to stop appearing as discoveries.
 
 ## Research
 
@@ -32,9 +32,9 @@ than assuming a mechanism:
   unrelated person's biography passes a content-similarity filter because of their name, not
   their content.
 - This is the same failure mode already seen and intentionally left alone for "John Glover" /
-  "Fred Williams" in art_history (see `CHANGELOG.md`, December 30, 2026) - Josh's call there was
-  "leave it" for that one run; this plan is for the structural fix, done once, instead of
-  continuing to patch `NEGATIVES` by hand every time a new common-named seed is added.
+  "Fred Williams" in art_history (see `CHANGELOG.md`, December 30, 2026) for that one run; this
+  plan is for the structural fix, done once, instead of continuing to patch `NEGATIVES` by hand
+  every time a new common-named seed is added.
 
 ## The proposed approach
 
@@ -71,9 +71,9 @@ No new files, no new imports, no new topic config.
 
 ## Alternative methodologies
 
-- **Keep hand-curating `NEGATIVES` per topic** (the status quo Josh already chose once for
-  art_history). Zero code change, but doesn't scale - every new common-named seed needs its own
-  round of manual whack-a-mole, and it only fixes what's already been *noticed*.
+- **Keep hand-curating `NEGATIVES` per topic** (the current status quo for art_history). Zero
+  code change, but doesn't scale - every new common-named seed needs its own round of manual
+  whack-a-mole, and it only fixes what's already been *noticed*.
 - **Use Wikipedia's actual disambiguation-page/category metadata** to detect siblings more
   robustly, instead of guessing from title punctuation. More principled (doesn't depend on every
   namesake using the `(occupation)` convention), but requires fetching and parsing disambiguation
@@ -86,7 +86,7 @@ No new files, no new imports, no new topic config.
   yet observed in practice.
 
 Going with the plain title-prefix check: it's the cheapest fix that directly matches every real
-case seen so far, and it's the easiest one for Josh to read and verify by eye.
+case seen so far, and it's the easiest one to read and verify by eye.
 
 ## Assumptions
 
@@ -99,6 +99,4 @@ case seen so far, and it's the easiest one for Josh to read and verify by eye.
 
 ## Open questions
 
-None - this was already talked through and approved in chat (the "yes" to the proposal with its
-stated tradeoff); writing this doc up per the planning-doc habit for the record, not to gate a
-decision that hasn't been made yet.
+None.

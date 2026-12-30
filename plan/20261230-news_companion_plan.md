@@ -9,10 +9,10 @@ plan-before-build rule.
 Twice a day, read today's top ABC News headlines and, for each one, surface
 a Wikipedia page that teaches something about the story - not just "which
 Wikipedia page is this headline literally about," but a genuinely
-*pertinent* page chosen to help Josh learn. The hard part, in his own
-framing: some subjects recur constantly (Australian-dollar stories are
-common), and always mapping them to the same obvious page is boring and
-teaches nothing new the second time. The system needs to actively rotate
+*pertinent* page chosen to teach something new. The hard part: some
+subjects recur constantly (Australian-dollar stories are common), and
+always mapping them to the same obvious page is boring and teaches
+nothing new the second time. The system needs to actively rotate
 through different angles on a recurring topic - history of sovereign
 currencies, the Bretton Woods system, the gold standard, floating exchange
 rates - rather than collapsing every "Aussie dollar" headline to the same
@@ -61,8 +61,8 @@ headlines JSON, and for each top story:
   since both are really "what have we already shown, and how similar is
   it to right now."
 - No model files, no downloads - entity detection and similarity are both
-  pure Python/`scikit-learn` math (see Proposed approach), confirmed with
-  Josh specifically: no model runs anywhere, local or remote.
+  pure Python/`scikit-learn` math (see Proposed approach): no model runs
+  anywhere, local or remote.
 
 **Output:** an RSS feed (`output/news-companion.xml` or similar), one item
 per top story, each pairing the original ABC headline/link with the chosen
@@ -72,9 +72,9 @@ Wikipedia page.
 
 ## Proposed approach
 
-**No hand-curated clusters, and confirmed directly with Josh: no model of
-any kind, local or remote - not spaCy, not a sentence-embedding model, not
-an API call to a hosted LLM.** Topics are inferred per-run from two plain,
+**No hand-curated clusters, and no model of any kind, local or remote -
+not spaCy, not a sentence-embedding model, not an API call to a hosted
+LLM.** Topics are inferred per-run from two plain,
 deterministic techniques instead:
 
 - **Named-entity detection via regex, not NER.** A simple heuristic over
@@ -97,10 +97,9 @@ repetition when headlines share actual words.** "Perfect storm for Aussie
 dollar hits travellers' pockets" and a future headline about "RBA cuts
 interest rates" will *not* register as the same subject under TF-IDF
 overlap, even though a human editor would recognise them as related -
-there's no shared vocabulary to score on. Josh chose this trade-off
-directly (over a remote API-call alternative that would have handled it)
-in exchange for zero model risk, zero new dependency, and zero ongoing
-cost. The practical effect: this system catches repetition well when the
+there's no shared vocabulary to score on. This trade-off (over a remote
+API-call alternative that would have handled it) buys zero model risk,
+zero new dependency, and zero ongoing cost. The practical effect: this system catches repetition well when the
 *exact same* subject recurs in similar words, and simply won't notice
 looser thematic recurrence - worth knowing going in, not discovering via a
 surprise after a week of overly-similar links.
@@ -142,7 +141,7 @@ Not applicable - RSS only, same as the rest of this project.
 ## Alternative methodologies
 
 1. **Pure deterministic: regex-based entity detection + TF-IDF word-overlap
-   similarity (recommended, above - chosen by Josh directly).** Pros: zero
+   similarity (recommended, above - the chosen approach).** Pros: zero
    model files, zero downloads, zero on-device memory risk, zero ongoing
    cost, reuses a library (`scikit-learn`) already in this project. Cons:
    only catches repetition when headlines share actual vocabulary - a
@@ -153,23 +152,22 @@ Not applicable - RSS only, same as the rest of this project.
    "Aussie dollar" vs "RBA interest rates" case the chosen approach misses.
    Cons: real on-device memory risk on a 512MB Pi Zero 2 W, a model
    download, more to get wrong. Set aside in favour of the simpler,
-   zero-risk option once Josh weighed the trade-off directly.
+   zero-risk option.
 3. **Offload inference to a remote API call (e.g. a small hosted LLM).**
    Pros: no local model risk at all, and better semantic understanding
    than either local-model or pure-deterministic options - could solve
    entity recognition, "have we basically covered this before," and
    suggesting a good angle in one request. Cons: a new dependency (an API
    key living on the Pi), a small ongoing per-call cost, reliance on an
-   external service's uptime. Confirmed rejected - Josh wants no model
+   external service's uptime. Rejected - the actual constraint is no model
    running anywhere, local or remote, not just "nothing on the Pi
    specifically."
 4. **Hand-curated topic clusters (the original version of this plan).**
    Pros: reuses the existing candidate-parquet/seen-log framework directly;
    classification is fully deterministic and debuggable, same as the
-   chosen approach. Cons/rejected per Josh directly - real, open-ended,
-   ongoing editorial work (every new kind of recurring story needs a human
-   to notice it and write a seed list), which is what he explicitly can't
-   take on.
+   chosen approach. Cons/rejected - real, open-ended, ongoing editorial
+   work (every new kind of recurring story needs a human to notice it and
+   write a seed list) isn't sustainable here.
 5. **A small generative LLM on the Pi itself.** Not realistic on this
    hardware regardless of the no-models decision above - even the smallest
    commonly-used "small" LLMs (1-3B parameters) assume several GB of RAM
@@ -177,8 +175,8 @@ Not applicable - RSS only, same as the rest of this project.
    and `pings`. Included only to rule it out explicitly.
 6. **No clustering/similarity logic at all - always live-search every
    headline.** Pros: simplest possible implementation. Cons: this is
-   exactly the "Australian dollar" repetition problem Josh described from
-   the start - search for "Aussie dollar" returns the same top result
+   exactly the "Australian dollar" repetition problem described in the
+   goal above - search for "Aussie dollar" returns the same top result
    every time, with nothing at all to recognise "we've shown this before."
 7. **Rely on the dump-based global/personalized PageRank ratio (from the
    other new plan) to pick a page per headline on the fly.** Pros: no
@@ -199,14 +197,14 @@ Not applicable - RSS only, same as the rest of this project.
   model-based version of this plan, since nothing here loads a model, but
   still the reason this approach was chosen over the alternatives that
   would have needed real on-device memory testing.
-- **Confirmed directly with Josh: no model runs anywhere for this
-  feature, local or remote** - not spaCy, not a sentence-embedding model,
-  not an API call to a hosted LLM. This was an explicit trade-off against
-  the real limitation named in Proposed approach (word-overlap only, no
-  semantic matching), not an oversight.
+- **No model runs anywhere for this feature, local or remote** - not
+  spaCy, not a sentence-embedding model, not an API call to a hosted LLM.
+  This was an explicit trade-off against the real limitation named in
+  Proposed approach (word-overlap only, no semantic matching), not an
+  oversight.
 - `news_companion_log.csv` is shared across all stories, not partitioned
-  by inferred topic - the point is avoiding repetition in what Josh
-  actually sees, which is a single feed.
+  by inferred topic - the point is avoiding repetition in a single feed,
+  not per inferred topic.
 - Runs twice daily (7am, 5pm) via the same Pi cron mechanism the other
   three feeds use (or will use, once that migration's done) - not a
   separate scheduling mechanism.
