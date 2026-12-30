@@ -42,20 +42,8 @@ paste it in and fix the home-directory path if your username isn't `pi`.
 tail -f ~/wiki-feeds/wiki-feeds.log
 ```
 
-**Setup on a fresh clone** (skip most of this if you're reusing the same Pi `pings`
-already runs on - the OS, timezone, and Python are already sorted):
-
-1. Set the Pi's timezone to Brisbane, so the crontab can use plain local hours:
-   `sudo timedatectl set-timezone Australia/Brisbane`
-2. Clone the repo: `git clone https://github.com/joshnicholas/wiki-feeds.git ~/wiki-feeds`
-3. Create a venv and install the daily-picker dependencies (not the build-only ones -
-   those never run on the Pi): `cd ~/wiki-feeds && python3 -m venv venv && venv/bin/pip
-   install -r requirements.txt`
-4. Set up git push access from the Pi (an SSH deploy key with write access to this repo
-   is the recommended approach - avoids a long-lived token sitting in a credentials
-   file on the device).
-5. Install the crontab (see above), then run `python3 run.py` by hand once to confirm it
-   actually works before trusting cron with it.
+**Setup on a fresh clone:** see `pi-setup.md` (gitignored - Josh's own reference, not
+tracked in this repo).
 
 ### On your own machine (building/refreshing a topic's candidate database)
 
