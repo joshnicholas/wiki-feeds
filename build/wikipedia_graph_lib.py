@@ -384,14 +384,23 @@ def _is_meta_list_article(candidate_title: str) -> bool:
 def request_with_backoff(params: dict) -> dict:
     for attempt in range(5):
         time.sleep(REQUEST_DELAY_SECONDS)
-        response = requests.get(MEDIAWIKI_API, params=params, headers={'User-Agent': USER_AGENT}, timeout=30)
+        try:
+            response = requests.get(MEDIAWIKI_API, params=params, headers={'User-Agent': USER_AGENT}, timeout=30)
+        except requests.exceptions.RequestException as e:
+            # A real, observed failure mode at this project's larger (hundreds-of-batches)
+            # build sizes - a plain network timeout/connection reset, not a rate limit - same
+            # bounded, visible retry treatment as the 429 case below, not a silent catch-all.
+            print(f'  network error ({e.__class__.__name__}) - retrying (attempt {attempt + 1}/5)')
+            time.sleep(10 * (attempt + 1))
+            continue
         if response.status_code != 429:
             response.raise_for_status()
             return response.json()
         wait = int(response.headers.get('Retry-After', 10 * (attempt + 1)))
         print(f'  rate-limited (429) - waiting {wait}s (attempt {attempt + 1}/5)')
         time.sleep(wait)
-    raise RuntimeError('still rate-limited after 5 retries - stopping rather than hammering the API')
+    raise RuntimeError('still failing after 5 retries (rate-limited or network errors) - '
+                        'stopping rather than hammering the API')
 
 
 def fetch_candidate_info(titles: list[str]) -> dict[str, dict]:

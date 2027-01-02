@@ -12,6 +12,10 @@ SEEN_FILES = [
     'input/art_history_seen.csv',
     'input/melbourne_seen.csv',
     'input/sri_lanka_seen.csv',
+    'input/20270102-artworkSeen.csv',
+    'input/20270102-historicFiguresSeen.csv',
+    'input/20270102-dykArchiveSeen.csv',
+    'input/20270102-globalSeen.csv',
     # too-short rejection logs - don't necessarily exist after every run (not
     # every run rejects a candidate), so these are filtered to existing paths
     # below before `git add` - an add on a path that doesn't exist is a hard
@@ -20,6 +24,8 @@ SEEN_FILES = [
     'input/art_history_too_short.csv',
     'input/melbourne_too_short.csv',
     'input/sri_lanka_too_short.csv',
+    'input/20270102-artworkTooShort.csv',
+    'input/20270102-historicFiguresTooShort.csv',
 ]
 
 print('=== generating feeds ===')

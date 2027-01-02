@@ -1,8 +1,11 @@
-"""Daily picker for all four topic feeds, run in one process (this is
-what run.py's cron job actually calls). Each topic is just a config entry
-plus an 'exclude seeds from sampling' flag:
+"""Daily picker for all six topic feeds, run in one process (this is
+what run.py's cron job actually calls). Each single-pick topic (everything
+except Did You Know, which is structurally different - see below) is just a
+config entry in TOPICS plus an 'exclude seeds from sampling' flag and an
+optional 'min_word_count' override (artwork's articles run shorter than the
+others - see its 'min_word_count' entry below):
 
-None of the three topics exclude their hand-picked seeds from sampling -
+None of the existing topics exclude their hand-picked seeds from sampling -
 each one has seeds that are specific individual artists/figures (e.g. Kim
 Jung Gi in art_history) that are themselves worth surfacing as the actual
 pick, not just used to shape discovery. The flag still exists per-topic in
@@ -10,17 +13,35 @@ case a future topic wants the opposite (a topic whose seeds are all
 already-familiar anchor points, where the point is surfacing only what
 discovery found).
 
+Cross-feed "seen" tracking: GLOBAL_SEEN_PATH holds every title this script
+has ever picked, across every topic - checked and updated alongside each
+topic's own seen file, so the same Wikipedia article never shows up twice
+across the whole set of feeds, not just twice within one topic (a painting
+picked by the artwork feed shouldn't also turn up as a Did You Know pick
+later, for example).
+
+Did You Know is handled separately, after the TOPICS loop, not as a TOPICS
+entry - it has two genuinely different behaviours gated by the local hour
+(a multi-item digest of whatever's currently live on the Main Page in the
+morning, a single recency-agnostic random pick from the full historical
+archive in the afternoon), not the one-config/one-pick shape every other
+topic shares - see plan/2027-01-02-did-you-know-feed-plan.md.
+
 A failure on one topic doesn't block the others - every topic gets a turn
 regardless - but the script exits non-zero overall if anything failed, so
 it shows up clearly in the cron log (same reasoning as run.py's own
 per-script resilience, just one level down now that this is one script
 instead of three)."""
 
+import re
 import sys
+from datetime import datetime
+from pathlib import Path
+from urllib.parse import quote
 
 import numpy as np
 import pandas as pd
-from pathlib import Path
+import requests
 
 from wiki_feed_lib import fetch_article, load_seen, record_seen, word_count, write_feed
 
@@ -29,6 +50,8 @@ MIN_WORD_COUNT = 500  # lowered from 800 - admits more of the larger, rebuilt ca
                        # min_article_bytes's matching drop to 2000 in each build script
 MAX_WORD_COUNT = 2000
 MAX_PICK_ATTEMPTS = 10
+
+GLOBAL_SEEN_PATH = Path('input/20270102-globalSeen.csv')
 
 TOPICS = [
     {
@@ -86,17 +109,57 @@ TOPICS = [
         'kagi_suffix': 'Sri Lankan history',
         'exclude_seeds_from_sampling': False,
     },
+    {
+        'slug': 'artwork',
+        'candidates_path': Path('input/20270102-artworkCandidates.parquet'),
+        'seen_path': Path('input/20270102-artworkSeen.csv'),
+        'too_short_path': Path('input/20270102-artworkTooShort.csv'),
+        'output_path': Path('output/artwork.xml'),
+        'title': 'Random Wikipedia Artwork',
+        'link': 'https://en.wikipedia.org',
+        'description': ('A random Wikipedia article about a specific painting or drawing, weighted '
+                         'toward more central, landmark works and biased toward landscapes, cityscapes, '
+                         'watercolours, and plein air pieces - see plan/2027-01-02-artwork-feed-plan.md'),
+        'kagi_suffix': 'painting',
+        'exclude_seeds_from_sampling': False,
+        # Painting/drawing articles run much shorter than biography/history articles (a real,
+        # substantial single-work article can be 300-450 words, not 500+) - see that plan doc's
+        # Prior art section for the real word counts this is based on.
+        'min_word_count': 250,
+    },
+    {
+        'slug': 'historic_figures',
+        'candidates_path': Path('input/20270102-historicFiguresCandidates.parquet'),
+        'seen_path': Path('input/20270102-historicFiguresSeen.csv'),
+        'too_short_path': Path('input/20270102-historicFiguresTooShort.csv'),
+        'output_path': Path('output/historic-figures.xml'),
+        'title': 'Random Historic Figure',
+        'link': 'https://en.wikipedia.org',
+        'description': ('A random Wikipedia biography of a deceased historic figure, spanning '
+                         'occupation from inventors and entrepreneurs to farmers, sailors, and '
+                         'miners - weighted to draw 40% of picks from Europe/the US/Canada/'
+                         'Australia/New Zealand and 60% from everywhere else, countering English '
+                         "Wikipedia's own Anglo/Euro-centric coverage - see "
+                         'plan/2027-01-02-historic-figures-feed-plan.md'),
+        'kagi_suffix': 'biography',
+        'exclude_seeds_from_sampling': False,
+        # The 40/60 Anglo/Euro-vs-rest bias is already baked into this topic's 'score' column
+        # at build time (see build/20270102-buildHistoricFiguresSnapshot.py's compute_score) -
+        # sampling here is the same generic sqrt(score)-weighted draw every other topic uses.
+    },
 ]
 
 
-def pick_article(topic: dict) -> dict:
+def pick_article(topic: dict, global_seen: set) -> dict:
     candidates = pd.read_parquet(topic['candidates_path'])
     if topic['exclude_seeds_from_sampling']:
         candidates = candidates[~candidates['is_seed']]
     seen = load_seen(topic['seen_path'])
     too_short = load_seen(topic['too_short_path'])  # same shape as seen - title + a date column
-    candidates = candidates[~candidates['title'].isin(seen) & ~candidates['title'].isin(too_short)]
+    candidates = candidates[~candidates['title'].isin(seen) & ~candidates['title'].isin(too_short)
+                             & ~candidates['title'].isin(global_seen)]
 
+    min_word_count = topic.get('min_word_count', MIN_WORD_COUNT)
     for attempt in range(MAX_PICK_ATTEMPTS):
         if candidates.empty:
             raise RuntimeError(f"no unseen candidates left for {topic['slug']} - time to refresh its snapshot")
@@ -104,7 +167,7 @@ def pick_article(topic: dict) -> dict:
         pick = candidates.sample(n=1, weights=weights).iloc[0]
         article = fetch_article(pick['title'])
         count = word_count(article['extract'])
-        if count >= MIN_WORD_COUNT:
+        if count >= min_word_count:
             print(f'  picked "{article["title"]}" ({count} words)')
             return article
         print(f'    "{article["title"]}" only {count} words - resampling (attempt {attempt + 1})')
@@ -117,11 +180,110 @@ def pick_article(topic: dict) -> dict:
                         f"after {MAX_PICK_ATTEMPTS} attempts")
 
 
+def record_global_seen(title: str):
+    record_seen(GLOBAL_SEEN_PATH, title)
+
+
+# --- Did You Know - structurally different from every TOPICS entry above: a multi-item
+# digest of whatever's currently live in the morning, a single random archive pick in the
+# afternoon, gated by local hour (the Pi's own timezone is already Australia/Brisbane, per
+# run.py's existing assumption) rather than a second cron line. See
+# plan/2027-01-02-did-you-know-feed-plan.md.
+
+MEDIAWIKI_API = 'https://en.wikipedia.org/w/api.php'
+DYK_USER_AGENT = 'wiki-feeds-daily-picker/1.0 (https://github.com/joshnicholas/wiki-feeds)'
+
+DYK_ARCHIVE_PATH = Path('input/20270102-dykArchiveCandidates.parquet')
+DYK_SEEN_PATH = Path('input/20270102-dykArchiveSeen.csv')
+DYK_LATEST_OUTPUT_PATH = Path('output/dyk-latest.xml')
+DYK_ARCHIVE_OUTPUT_PATH = Path('output/dyk-archive.xml')
+
+# Same bullet-line shape the archive builder already parses (modern '* ... that', legacy
+# '*...that') - the live template only ever uses the modern spacing, but matching both here
+# too costs nothing and keeps this regex identical to the archive builder's.
+HOOK_LINE_PATTERN = re.compile(r'^\*\s*\.{3}\s*that\b', re.IGNORECASE)
+SUBJECT_PATTERN = re.compile(r"'''+\[\[([^\]|]+)(?:\|[^\]]+)?\]\]'''+")
+WIKILINK_PATTERN = re.compile(r'\[\[(?:[^\]|]+\|)?([^\]]+)\]\]')
+BOLD_OR_ITALIC_PATTERN = re.compile(r"'{2,}")
+
+
+def fetch_live_dyk_hooks() -> list[dict]:
+    response = requests.get(MEDIAWIKI_API, params={
+        'action': 'parse', 'page': 'Template:Did you know', 'prop': 'wikitext',
+        'format': 'json', 'formatversion': '2',
+    }, headers={'User-Agent': DYK_USER_AGENT}, timeout=30)
+    response.raise_for_status()
+    wikitext = response.json()['parse']['wikitext']
+    hooks = []
+    for raw_line in wikitext.split('\n'):
+        line = raw_line.strip()
+        if not HOOK_LINE_PATTERN.match(line):
+            continue
+        subjects = SUBJECT_PATTERN.findall(line)
+        if not subjects:
+            continue  # a hook line with no real [[article]] link isn't usable
+        text = WIKILINK_PATTERN.sub(lambda m: m.group(1), line)
+        text = BOLD_OR_ITALIC_PATTERN.sub('', text)
+        text = re.sub(r'^\*\s*', '', text).strip()
+        hooks.append({'subject': subjects[0], 'text': text})
+    return hooks
+
+
+def run_dyk_morning():
+    hooks = fetch_live_dyk_hooks()
+    articles = [{
+        'title': hook['subject'],
+        'url': f"https://en.wikipedia.org/wiki/{quote(hook['subject'].replace(' ', '_'))}",
+        'extract': hook['text'],
+        'image_url': None,
+    } for hook in hooks]
+    write_feed(
+        output_path=DYK_LATEST_OUTPUT_PATH,
+        title='Did You Know - Latest',
+        link='https://en.wikipedia.org/wiki/Main_Page',
+        description="Every hook currently on Wikipedia's Main Page Did You Know section",
+        articles=articles,
+        max_words=MAX_WORD_COUNT,
+    )
+    print(f'  wrote {len(articles)} live hooks to {DYK_LATEST_OUTPUT_PATH}')
+
+
+def run_dyk_afternoon(global_seen: set):
+    archive = pd.read_parquet(DYK_ARCHIVE_PATH)
+    dyk_seen = load_seen(DYK_SEEN_PATH)
+    unseen = archive[~archive['subject'].isin(dyk_seen) & ~archive['subject'].isin(global_seen)]
+    if unseen.empty:
+        raise RuntimeError('no unseen Did You Know archive hooks left - time to refresh the archive')
+    # Plain uniform random across the whole archive, no recency weighting - see the plan doc.
+    pick = unseen.sample(n=1).iloc[0]
+    article = fetch_article(pick['subject'])
+    write_feed(
+        output_path=DYK_ARCHIVE_OUTPUT_PATH,
+        title='Did You Know - From the Archive',
+        link='https://en.wikipedia.org',
+        description='A random pick from the full historical Did You Know archive',
+        articles=[article],
+        max_words=MAX_WORD_COUNT,
+    )
+    record_seen(DYK_SEEN_PATH, article['title'])
+    record_global_seen(article['title'])
+    global_seen.add(article['title'])
+    print(f'  picked "{article["title"]}" from the archive')
+
+
+def run_dyk(global_seen: set):
+    if datetime.now().hour < 12:
+        run_dyk_morning()
+    else:
+        run_dyk_afternoon(global_seen)
+
+
 failures = []
+global_seen = load_seen(GLOBAL_SEEN_PATH)
 for topic in TOPICS:
     print(f"=== {topic['slug']} ===")
     try:
-        article = pick_article(topic)
+        article = pick_article(topic, global_seen)
         write_feed(
             output_path=topic['output_path'],
             title=topic['title'],
@@ -132,10 +294,19 @@ for topic in TOPICS:
             max_words=MAX_WORD_COUNT,
         )
         record_seen(topic['seen_path'], article['title'])
+        record_global_seen(article['title'])
+        global_seen.add(article['title'])
     except Exception as e:
         print(f"  FAILED: {topic['slug']} - {e}")
         failures.append(topic['slug'])
 
+print('=== did_you_know ===')
+try:
+    run_dyk(global_seen)
+except Exception as e:
+    print(f'  FAILED: did_you_know - {e}')
+    failures.append('did_you_know')
+
 if failures:
-    print(f'\n{len(failures)} of {len(TOPICS)} topic(s) failed: {", ".join(failures)}')
+    print(f'\n{len(failures)} of {len(TOPICS) + 1} topic(s) failed: {", ".join(failures)}')
     sys.exit(1)

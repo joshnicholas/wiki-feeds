@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss xmlns:media="http://search.yahoo.com/mrss/" version="2.0">
+  <channel>
+    <title>Did You Know - From the Archive</title>
+    <link>https://en.wikipedia.org</link>
+    <description>A random pick from the full historical Did You Know archive</description>
+    <lastBuildDate>Sat, 02 Jan 2027 03:34:01 +0000</lastBuildDate>
+    <language>en</language>
+    <item>
+      <title>Dehn function</title>
+      <link>https://en.wikipedia.org/wiki/Dehn_function</link>
+      <guid isPermaLink="true">https://en.wikipedia.org/wiki/Dehn_function</guid>
+      <pubDate>Sat, 02 Jan 2027 03:34:01 +0000</pubDate>
+      <description>&lt;p&gt;&lt;a href="https://kagi.com/search?q=Dehn+function"&gt;Search for Dehn function on Kagi&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;In the mathematical subject of geometric group theory, a Dehn function, named after Max Dehn, is an optimal function associated to a finite group presentation which bounds the area of a relation in that group (that is a freely reduced word in the generators representing the identity element of the group) in terms of the length of that relation (see pp. 79–80 in ). The growth type of the Dehn function is a  quasi-isometry invariant of a finitely presented group. The Dehn function of a finitely presented group is also closely connected with non-deterministic algorithmic complexity of the word problem in groups. In particular, a finitely presented group has solvable word problem if and only if the Dehn function for a finite presentation of this group is recursive (see Theorem 2.1 in ). The notion of a Dehn function is motivated by isoperimetric problems in geometry, such as the classic isoperimetric inequality for the Euclidean plane and, more generally, the notion of a filling area function that estimates the area of a minimal surface in a Riemannian manifold in terms of the length of the boundary curve of that surface.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;History&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;The idea of an isoperimetric function for a finitely presented group goes back to the work of Max Dehn in 1910s. Dehn proved that the word problem for the standard presentation of the fundamental group of a closed oriented surface of genus at least two is solvable by what is now called Dehn's algorithm. A direct consequence of this fact is that for this presentation the Dehn function satisfies Dehn(n) ≤ n. This result was extended in 1960s by Martin Greendlinger to finitely presented groups satisfying the C'(1/6) small cancellation condition. The formal notion of an isoperimetric function and a Dehn function as it is used today appeared in late 1980s – early 1990s together with the introduction and development of the theory of word-hyperbolic groups. In his 1987 monograph "Hyperbolic groups" Gromov proved that a finitely presented group is word-hyperbolic if and only if it satisfies a linear isoperimetric inequality, that is, if and only if the Dehn function of this group is equivalent to the function f(n) = n. Gromov's proof was in large part informed by analogy with filling area functions for compact Riemannian manifolds where the area of a minimal surface bounding a null-homotopic closed curve is bounded in terms of the length of that curve.&lt;/p&gt;
+&lt;p&gt;The study of isoperimetric and Dehn functions quickly developed into a separate major theme in geometric group theory, especially since the growth types of these functions are natural quasi-isometry invariants of finitely presented groups. One of the major results in the subject was obtained by Sapir, Birget and Rips who showed that most "reasonable" time complexity functions of Turing machines can be realized, up to natural equivalence, as Dehn functions of finitely presented groups.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Formal definition&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;Let&lt;/p&gt;
+&lt;p&gt;G=⟨X|R⟩(∗)&lt;/p&gt;
+&lt;p&gt;be a finite group presentation where the X is a finite alphabet and where R ⊆ F(X) is a finite set of cyclically reduced words.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Area of a relation&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;Let w ∈ F(X) be a relation in G, that is, a freely reduced word such that w = 1 in G. Note that this is equivalent to saying that w belongs to the normal closure of R in F(X), that is, there exists a representation of w as&lt;/p&gt;
+&lt;p&gt;w=u1r1u1−1⋯umrmum−1 in F(X),   (♠)&lt;/p&gt;
+&lt;p&gt;where m ≥ 0 and where ri ∈ R± 1 for i = 1, ..., m.&lt;/p&gt;
+&lt;p&gt;For w ∈ F(X) satisfying w = 1 in G, the area of w with respect to (∗), denoted Area(w), is the smallest m ≥ 0 such that there exists a representation (♠) for w as the product in F(X) of m conjugates of elements of R± 1.&lt;/p&gt;
+&lt;p&gt;A freely reduced word w ∈ F(X) satisfies w = 1 in G if and only if the loop labeled by w in the presentation complex for G corresponding to (∗) is null-homotopic. This fact can be used to show that Area(w) is the smallest number of 2-cells in a van Kampen diagram over (∗) with boundary cycle labelled by w.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Isoperimetric function&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;An isoperimetric function for a finite presentation (∗) is a monotone non-decreasing function&lt;/p&gt;
+&lt;p&gt;f:ℕ→[0,∞)&lt;/p&gt;
+&lt;p&gt;such that whenever w ∈ F(X) is a freely reduced word satisfying w = 1 in G, then&lt;/p&gt;
+&lt;p&gt;Area(w) ≤ f(|w|),&lt;/p&gt;
+&lt;p&gt;where |w| is the length of the word w.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Dehn function&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;Then the Dehn function of a finite presentation (∗) is defined as&lt;/p&gt;
+&lt;p&gt;Dehn(n)=max⁡{Area(w):w=1 in G,|w|≤n,w freely reduced.}&lt;/p&gt;
+&lt;p&gt;Equivalently, Dehn(n) is the smallest isoperimetric function for (∗), that is, Dehn(n) is an isoperimetric function for (∗) and for any other isoperimetric function f(n) we have&lt;/p&gt;
+&lt;p&gt;Dehn(n) ≤ f(n)&lt;/p&gt;
+&lt;p&gt;for every n ≥ 0.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Growth types of functions&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;Because the exact Dehn function usually depends on the presentation, one usually studies its asymptotic growth type as n tends to infinity, which only depends on the group.&lt;/p&gt;
+&lt;p&gt;For two monotone-nondecreasing functions&lt;/p&gt;
+&lt;p&gt;f,g:ℕ→[0,∞)&lt;/p&gt;
+&lt;p&gt;one says that f is dominated by g if there exists C ≥1 such that&lt;/p&gt;
+&lt;p&gt;f(n)≤Cg(Cn+C)+Cn+C&lt;/p&gt;
+&lt;p&gt;for every integer n ≥ 0. Say that f ≈ g if f is dominated by g and g is dominated by f. Then ≈ is an equivalence relation and Dehn functions and isoperimetric functions are usually studied up to this equivalence relation.&lt;/p&gt;
+&lt;p&gt;Thus for any a,b &gt; 1 we have an ≈ bn. Similarly, if f(n) is a polynomial of degree d (where d ≥ 1 is a real number) with non-negative coefficients, then f(n) ≈ nd. Also, 1 ≈ n.&lt;/p&gt;
+&lt;p&gt;If a finite group presentation admits an isoperimetric function f(n) that is equivalent to a linear (respectively, quadratic, cubic, polynomial, exponential, etc.) function in n, the presentation is said to satisfy a linear (respectively, quadratic, cubic, polynomial, exponential, etc.) isoperimetric inequality.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Basic properties&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;If G and H are quasi-isometric finitely presented groups and some finite presentation of G has an isoperimetric function f(n) then for any finite presentation of H there is an isoperimetric function equivalent to f(n). In particular, this fact holds for G = H, where the same group is given by two different finite presentations.&lt;/p&gt;
+&lt;p&gt;Consequently, for a finitely presented group the growth type of its Dehn function, in the sense of the above definition, does not depend on the choice of a finite presentation for that group. More generally, if two finitely presented groups are quasi-isometric then their Dehn functions are equivalent.&lt;/p&gt;
+&lt;p&gt;For a finitely presented group G given by a finite presentation (∗) the following conditions are equivalent:&lt;/p&gt;
+&lt;p&gt;G has a recursive Dehn function with respect to (∗).&lt;/p&gt;
+&lt;p&gt;There exists a recursive isoperimetric function f(n) for (∗).&lt;/p&gt;
+&lt;p&gt;The group G has solvable word problem.&lt;/p&gt;
+&lt;p&gt;In particular, this implies that solvability of the word problem is a quasi-isometry invariant for finitely presented groups.&lt;/p&gt;
+&lt;p&gt;Knowing the area Area(w) of a relation w allows to bound, in terms of |w|, not only the number of conjugates of the defining relations in (♠) but the lengths of the conjugating elements ui as well. As a consequence, it is known that if a finitely presented group G given by a finite presentation (∗) has computable Dehn function Dehn(n), then the word problem for G is solvable with non-deterministic time complexity Dehn(n) and deterministic time complexity Exp(Dehn(n)). However, in general there is no reasonable bound on the Dehn function of a finitely presented group in terms of the deterministic time complexity of the word problem and the gap between the two functions can be quite large.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Examples&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;For any finite presentation of a finite group G we have Dehn(n) ≈ n.&lt;/p&gt;
+&lt;p&gt;For the closed oriented surface of genus 2, the standard presentation of its fundamental group&lt;/p&gt;
+&lt;p&gt;G=⟨a1,a2,b1,b2|[a1,b1][a2,b2]=1⟩&lt;/p&gt;
+&lt;p&gt;satisfies Dehn(n) ≤ n and Dehn(n) ≈ n.&lt;/p&gt;
+&lt;p&gt;For every integer k ≥ 2 the free abelian group ℤk has Dehn(n) ≈ n2.&lt;/p&gt;
+&lt;p&gt;The Baumslag-Solitar group&lt;/p&gt;
+&lt;p&gt;B(1,2)=⟨a,b|b−1ab=a2⟩&lt;/p&gt;
+&lt;p&gt;has Dehn(n) ≈ 2n (see ).&lt;/p&gt;
+&lt;p&gt;The 3-dimensional discrete Heisenberg group&lt;/p&gt;
+&lt;p&gt;H3=⟨a,b,t|[a,t]=[b,t]=1,[a,b]=t2⟩&lt;/p&gt;
+&lt;p&gt;satisfies a cubic but no quadratic isoperimetric inequality.&lt;/p&gt;
+&lt;p&gt;Higher-dimensional Heisenberg groups&lt;/p&gt;
+&lt;p&gt;H2k+1=⟨a1,b1,…,ak,bk,t|[ai,bi]=t,[ai,t]=[bi,t]=1,i=1,…,k,[ai,bj]=1,i≠j⟩,&lt;/p&gt;
+&lt;p&gt;where k ≥ 2, satisfy quadratic isoperimetric inequalities.&lt;/p&gt;
+&lt;p&gt;If G is a "Novikov-Boone group", that is, a finitely presented group with unsolvable word problem, then the Dehn function of G growths faster than any recursive function.&lt;/p&gt;
+&lt;p&gt;For the Thompson group F the Dehn function is quadratic, that is, equivalent to n2 (see ).&lt;/p&gt;
+&lt;p&gt;The so-called Baumslag-Gersten group&lt;/p&gt;
+&lt;p&gt;G=⟨a,t|(t−1a−1t)a(t−1at)=a2⟩&lt;/p&gt;
+&lt;p&gt;has a Dehn function growing faster than any fixed iterated tower of exponentials. Specifically, for this group&lt;/p&gt;
+&lt;p&gt;Dehn(n) ≈ exp(exp(exp(...(exp(1))...)))&lt;/p&gt;
+&lt;p&gt;where the number of exponentials is equal to the integral part of log2(n) (see ).&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Known results&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;A finitely presented group is word-hyperbolic group if and only if its Dehn function is equivalent to n, that is, if and only if every finite presentation of this group satisfies a linear isoperimetric inequality.&lt;/p&gt;
+&lt;p&gt;Isoperimetric gap: If a finitely presented group satisfies a subquadratic isoperimetric inequality then it is word-hyperbolic. Thus there are no finitely presented groups with Dehn functions equivalent to nd with d ∈ (1,2).&lt;/p&gt;
+&lt;p&gt;Automatic groups and, more generally, combable groups satisfy quadratic isoperimetric inequalities.&lt;/p&gt;
+&lt;p&gt;A finitely generated nilpotent group has a Dehn function equivalent to nd where d ≥ 1 and all positive integers d are realized in this way. Moreover, every finitely generated nilpotent group G admits a polynomial isoperimetric inequality of degree c + 1, where c is the nilpotency class of G.&lt;/p&gt;
+&lt;p&gt;The set of real numbers d ≥ 1, such that there exists a finitely presented group with Dehn function equivalent to nd, is dense in the interval [2,∞).&lt;/p&gt;
+&lt;p&gt;If all asymptotic cones of a finitely presented group are simply connected, then the group satisfies a polynomial isoperimetric inequality.&lt;/p&gt;
+&lt;p&gt;If a finitely presented group satisfies a quadratic isoperimetric inequality, then all asymptotic cones of this group are simply connected.&lt;/p&gt;
+&lt;p&gt;If (M,g) is a closed Riemannian manifold and G = π1(M) then the Dehn function of G is equivalent to the filling area function of the manifold.&lt;/p&gt;
+&lt;p&gt;If G is a group acting properly discontinuously and cocompactly by isometries on a CAT(0) space, then G satisfies a quadratic isoperimetric inequality. In particular, this applies to the case where G is the fundamental group of a closed Riemannian manifold of non-positive sectional curvature (not necessarily constant).&lt;/p&gt;
+&lt;p&gt;The Dehn function of SL(m, Z) is at most exponential for any m ≥ 3. For SL(3,Z) this bound is sharp and it is known in that case that the Dehn function does not admit a subexponential upper bound. The Dehn functions for SL(m,Z), where m &gt; 4 are quadratic.  The Dehn function of SL(4,Z), has been conjectured to be quadratic, by Thurston. This and, more generally, Gromov's conjecture that lattices in higher rank Lie groups have a quadratic Dehn function has been proved by Leuzinger and Young.&lt;/p&gt;
+&lt;p&gt;Mapping class groups of surfaces of finite type are automatic and satisfy quadratic isoperimetric inequalities.&lt;/p&gt;
+&lt;p&gt;The Dehn functions for the groups Aut(Fk) and Out(Fk) are exponential for every  k ≥ 3. Exponential isoperimetric inequalities for Aut(Fk) and Out(Fk) when k ≥ 3 were found by Hatcher and Vogtmann. These bounds are sharp, and the groups Aut(Fk) and Out(Fk) do not satisfy subexponential isoperimetric inequalities, as shown for k = 3 by Bridson and Vogtmann, and for k ≥ 4 by Handel and Mosher.&lt;/p&gt;
+&lt;p&gt;For every automorphism φ of a finitely generated free group Fk the mapping torus group Fk⋊ϕℤ of φ satisfies a quadratic isoperimetric inequality.&lt;/p&gt;
+&lt;p&gt;Most "reasonable" computable functions that are ≥n4, can be realized, up to equivalence, as Dehn functions of finitely presented groups. In particular, if f(n) ≥ n4 is a superadditive function whose binary representation is computable in time O(f(n)4) by a Turing machine then f(n) is equivalent to the Dehn function of a finitely presented group.&lt;/p&gt;
+&lt;p&gt;Although one cannot reasonably bound the Dehn function of a group in terms of the complexity of its word problem, Birget, Olʹshanskii, Rips and Sapir obtained the following result, providing a far-reaching generalization of Higman's embedding theorem: The word problem of a finitely generated group is decidable in nondeterministic polynomial time if and only if this group can be embedded into a finitely presented group with a polynomial isoperimetric function. Moreover, every group with the word problem solvable in time T(n) can be embedded into a group with isoperimetric function equivalent to n2T(n2)4.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Generalizations&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;There are several companion notions closely related to the notion of an isoperimetric function. Thus an isodiametric…&lt;/p&gt;
+&lt;p&gt;&lt;a href="https://en.wikipedia.org/wiki/Dehn_function"&gt;Continue reading on Wikipedia&lt;/a&gt;&lt;/p&gt;</description>
+    </item>
+  </channel>
+</rss>
