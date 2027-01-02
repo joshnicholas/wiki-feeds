@@ -89,23 +89,24 @@ def record_seen(seen_path: Path, title: str, date_column: str = 'shown_on'):
     new_row.to_csv(seen_path, index=False)
 
 
-def build_rss_item(channel, article: dict, kagi_suffix: str, max_words: int, now: str):
+def build_rss_item(channel, article: dict, kagi_suffix: str | None, max_words: int, now: str):
     item = SubElement(channel, 'item')
     SubElement(item, 'title').text = article['title']
     SubElement(item, 'link').text = article['url']
     SubElement(item, 'guid', {'isPermaLink': 'true'}).text = article['url']
     SubElement(item, 'pubDate').text = now
 
-    kagi_query = f'{article["title"]} {kagi_suffix}'.strip()
-    kagi_url = f'https://kagi.com/search?q={quote_plus(kagi_query)}'
-    links_html = f'<p><a href="{kagi_url}">Search for {article["title"]} on Kagi</a></p>'
-
     extract, truncated = truncate_to_word_count(article['extract'], max_words)
     body_html = extract_to_html(extract)
     if truncated:
         body_html += f'\n<p><a href="{article["url"]}">Continue reading on Wikipedia</a></p>'
 
-    body_html = f'{links_html}\n{body_html}'
+    if kagi_suffix is not None:  # None skips the Kagi link entirely - not every topic wants one
+        kagi_query = f'{article["title"]} {kagi_suffix}'.strip()
+        kagi_url = f'https://kagi.com/search?q={quote_plus(kagi_query)}'
+        links_html = f'<p><a href="{kagi_url}">Search for {article["title"]} on Kagi</a></p>'
+        body_html = f'{links_html}\n{body_html}'
+
     if article['image_url']:
         body_html = f'<img src="{article["image_url"]}" alt="{article["title"]}" style="max-width:100%;" />\n{body_html}'
     SubElement(item, 'description').text = body_html
@@ -118,7 +119,7 @@ def build_rss_item(channel, article: dict, kagi_suffix: str, max_words: int, now
 
 
 def write_feed(output_path: Path, title: str, link: str, description: str, articles: list[dict],
-               kagi_suffix: str = '', max_words: int = 1000):
+               kagi_suffix: str | None = '', max_words: int = 1000):
     now = format_datetime(datetime.now(timezone.utc))
 
     rss = Element('rss', {

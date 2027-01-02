@@ -27,6 +27,11 @@ morning, a single recency-agnostic random pick from the full historical
 archive in the afternoon), not the one-config/one-pick shape every other
 topic shares - see plan/2027-01-02-did-you-know-feed-plan.md.
 
+'afternoon_only': True (wikipedia_artist, art_history) and 'morning_only':
+True (melbourne) each skip a topic entirely on the other half of the day -
+same local-hour check as Did You Know's own gating, just a plain skip
+rather than a second behaviour.
+
 A failure on one topic doesn't block the others - every topic gets a turn
 regardless - but the script exits non-zero overall if anything failed, so
 it shows up clearly in the cron log (same reasoning as run.py's own
@@ -66,6 +71,7 @@ TOPICS = [
                          'draughtspersons - weighted toward more central, landmark figures'),
         'kagi_suffix': 'artist',
         'exclude_seeds_from_sampling': False,
+        'afternoon_only': True,  # skip the morning run - see the main loop below
     },
     {
         'slug': 'art_history',
@@ -80,6 +86,7 @@ TOPICS = [
                          'landmark topics'),
         'kagi_suffix': 'art history',
         'exclude_seeds_from_sampling': False,
+        'afternoon_only': True,  # skip the morning run - see the main loop below
     },
     {
         'slug': 'melbourne',
@@ -94,6 +101,7 @@ TOPICS = [
                          'more central, landmark topics'),
         'kagi_suffix': 'Melbourne',
         'exclude_seeds_from_sampling': False,
+        'morning_only': True,  # skip the afternoon run - see the main loop below
     },
     {
         'slug': 'sri_lanka',
@@ -202,12 +210,21 @@ DYK_ARCHIVE_OUTPUT_PATH = Path('output/dyk-archive.xml')
 # '*...that') - the live template only ever uses the modern spacing, but matching both here
 # too costs nothing and keeps this regex identical to the archive builder's.
 HOOK_LINE_PATTERN = re.compile(r'^\*\s*\.{3}\s*that\b', re.IGNORECASE)
-SUBJECT_PATTERN = re.compile(r"'''+\[\[([^\]|]+)(?:\|[^\]]+)?\]\]'''+")
-WIKILINK_PATTERN = re.compile(r'\[\[(?:[^\]|]+\|)?([^\]]+)\]\]')
+HAS_BOLD_SUBJECT_PATTERN = re.compile(r"'''+\[\[[^\]]+\]\]'''+")  # just a filter - is this a real hook line
+# Captures both the real title (group 1) and, if piped, the display text (group 2) - every
+# wikilink gets turned into a real <a> below, not just the bolded subject, so a piped display
+# ("a sanctuary in the Ligurian Sea" for "Ligurian Sea Cetacean Sanctuary") still ends up linked.
+WIKILINK_PATTERN = re.compile(r'\[\[([^\]|]+)(?:\|([^\]]+))?\]\]')
 BOLD_OR_ITALIC_PATTERN = re.compile(r"'{2,}")
 
 
-def fetch_live_dyk_hooks() -> list[dict]:
+def wikilink_to_html(match: re.Match) -> str:
+    title, display = match.group(1), match.group(2)
+    url = f"https://en.wikipedia.org/wiki/{quote(title.replace(' ', '_'))}"
+    return f'<a href="{url}">{display or title}</a>'
+
+
+def fetch_live_dyk_hooks() -> list[str]:
     response = requests.get(MEDIAWIKI_API, params={
         'action': 'parse', 'page': 'Template:Did you know', 'prop': 'wikitext',
         'format': 'json', 'formatversion': '2',
@@ -219,33 +236,36 @@ def fetch_live_dyk_hooks() -> list[dict]:
         line = raw_line.strip()
         if not HOOK_LINE_PATTERN.match(line):
             continue
-        subjects = SUBJECT_PATTERN.findall(line)
-        if not subjects:
-            continue  # a hook line with no real [[article]] link isn't usable
-        text = WIKILINK_PATTERN.sub(lambda m: m.group(1), line)
+        if not HAS_BOLD_SUBJECT_PATTERN.search(line):
+            continue  # a hook line with no real bolded [[article]] link isn't usable
+        text = WIKILINK_PATTERN.sub(wikilink_to_html, line)
         text = BOLD_OR_ITALIC_PATTERN.sub('', text)
         text = re.sub(r'^\*\s*', '', text).strip()
-        hooks.append({'subject': subjects[0], 'text': text})
+        hooks.append(text)
     return hooks
 
 
 def run_dyk_morning():
     hooks = fetch_live_dyk_hooks()
-    articles = [{
-        'title': hook['subject'],
-        'url': f"https://en.wikipedia.org/wiki/{quote(hook['subject'].replace(' ', '_'))}",
-        'extract': hook['text'],
+    # One combined item, not one item per hook - each hook stays on its own line, extract_to_html
+    # treats each newline-separated line as its own <p>.
+    today = datetime.now().strftime('%B %d, %Y')
+    combined_article = {
+        'title': f'Did You Know - {today}',
+        'url': f'https://en.wikipedia.org/wiki/Main_Page#dyk-{datetime.now().strftime("%Y-%m-%d")}',
+        'extract': '\n'.join(hooks),
         'image_url': None,
-    } for hook in hooks]
+    }
     write_feed(
         output_path=DYK_LATEST_OUTPUT_PATH,
         title='Did You Know - Latest',
         link='https://en.wikipedia.org/wiki/Main_Page',
         description="Every hook currently on Wikipedia's Main Page Did You Know section",
-        articles=articles,
+        articles=[combined_article],
+        kagi_suffix=None,  # no "Search on Kagi" line for this topic
         max_words=MAX_WORD_COUNT,
     )
-    print(f'  wrote {len(articles)} live hooks to {DYK_LATEST_OUTPUT_PATH}')
+    print(f'  wrote {len(hooks)} hooks as one combined entry to {DYK_LATEST_OUTPUT_PATH}')
 
 
 def run_dyk_afternoon(global_seen: set):
@@ -280,8 +300,15 @@ def run_dyk(global_seen: set):
 
 failures = []
 global_seen = load_seen(GLOBAL_SEEN_PATH)
+is_morning = datetime.now().hour < 12  # same local-hour convention run_dyk already uses
 for topic in TOPICS:
     print(f"=== {topic['slug']} ===")
+    if topic.get('afternoon_only') and is_morning:
+        print('  skipped - this topic only runs in the afternoon')
+        continue
+    if topic.get('morning_only') and not is_morning:
+        print('  skipped - this topic only runs in the morning')
+        continue
     try:
         article = pick_article(topic, global_seen)
         write_feed(
